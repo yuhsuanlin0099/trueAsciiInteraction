@@ -182,3 +182,12 @@ body {
 .grecaptcha-badge {
   visibility: hidden;
 }
+
+/* 手機版：角落標籤與日期地點放大（海報整體會縮到約 36%） */
+@media (max-width: 599px) {
+  .labels { font-size: 34px; }
+  .labels--bottom { top: 1718px; }
+  .venue { top: 1796px; font-size: 34px; }
+  .url { top: 1852px; font-size: 26px; }
+  .net { font-size: 30px; }
+}

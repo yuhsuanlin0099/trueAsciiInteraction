@@ -9,6 +9,10 @@ addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'f') fs(); });
 addEventListener('dblclick', fs);
 
 const eng = makeGlowPoster(BASE_CODE);
+// 手機（寬度 < 600px）：留言板文字放大 2 倍、收起作品清單
+const mq = matchMedia('(max-width: 599px)');
+const applyMobile = () => { eng.setMobile(mq.matches); document.body.classList.toggle('is-mobile', mq.matches); };
+mq.addEventListener('change', applyMobile); applyMobile();
 const ctx = document.getElementById('cv').getContext('2d');
 const tcs = document.querySelectorAll('.tc');
 const tt = document.getElementById('tt'), nm = document.getElementById('nm'), sb = document.getElementById('sb');

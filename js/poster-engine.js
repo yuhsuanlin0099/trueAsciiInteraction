@@ -773,8 +773,19 @@ function makeGlowPoster(CODE) {
     ["[0104] FROGet", "[0109] 要打去練舞室打"],
     ["[0105] 黑水溝", "[0110] 照冥 LIGHT THE VOID"],
   ];
-  var OFF = 7; // 作品清單佔的行數
-  var BROWS = ROWS - 4 - OFF; // 留言板可用行數（底部留空，避開星號與 QR）
+  var OFF = 7; // 作品清單佔的行數（大螢幕）
+  // ---- 版面參數：大螢幕／手機（寬度 < 600px 時文字放大 2 倍、收起作品清單）----
+  var MOBILE = false, BS = 1, LCW = CW, LRH = RH, HEADTOP = Y0 + OFF * RH, FIRST = 2, WRAP = 58, BROWS = 38;
+  function setMobile(on) {
+    MOBILE = !!on;
+    BS = MOBILE ? 2 : 1;
+    LCW = CW * BS; LRH = RH * BS;
+    HEADTOP = MOBILE ? Y0 : Y0 + OFF * RH;
+    FIRST = MOBILE ? 3 : 2;               // 手機版的註解放在第二行
+    WRAP = MOBILE ? 27 : 58;
+    BROWS = Math.floor((1600 - HEADTOP) / LRH) - FIRST;
+  }
+  setMobile(false);
   function smallText(ctx, s, x, y, color, size) {
     var cw = size * 0.6;
     for (var j = 0; j < s.length; j++) {
@@ -789,13 +800,16 @@ function makeGlowPoster(CODE) {
     }
     return x;
   }
-  // 指令＋較暗的中文註解
+  function textWidth(s, size) { var w = 0; for (var q = 0; q < s.length; q++) w += (wide(s[q]) ? 2 : 1) * size * 0.6; return w; }
+  // 指令＋較暗的中文註解（手機版註解換到下一行）
   function cmdLine(ctx, cmd, note, y) {
     var x = boardText(ctx, cmd, y, false, GREEN);
-    if (note) smallText(ctx, "  # " + note, x, y, MID, 18);
-    return x;
+    if (!note) return x;
+    if (MOBILE) { smallText(ctx, "# " + note, X0, y + LRH, MID, 18 * BS); return x; }
+    return smallText(ctx, "  # " + note, x, y, MID, 18);
   }
   function drawProjects(ctx) {
+    if (MOBILE) return;
     cmdLine(ctx, "> ls ./INTERACTIVE_PROJECTS/", "互動專題作品 10 件", Y0 + RH / 2);
     for (var r = 0; r < PROJ.length; r++) {
       var yy = Y0 + RH + 12 + r * 24;
@@ -828,37 +842,42 @@ function makeGlowPoster(CODE) {
   function msgLines(m, hi) {
     var d = new Date(m.ts);
     var hh = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
-    var L = [{ s: "[" + hh + "]  #" + m.no + "  " + (m.nick || "GUEST"), hi: hi, id: m.id, head: true }];
-    wrapCols(m.text, 58).forEach(function (w, k) { L.push({ s: (k ? "    " : "  > ") + w, hi: hi, id: m.id }); });
+    var head = MOBILE ? "#" + m.no + "  " + (m.nick || "GUEST") : "[" + hh + "]  #" + m.no + "  " + (m.nick || "GUEST");
+    var L = [{ s: head, hi: hi, id: m.id, head: true }];
+    var parts = wrapCols(m.text, WRAP);
+    // 最後一行只剩一兩個字（常是標點）時，併回上一行，避免孤字
+    if (parts.length > 1 && cols(parts[parts.length - 1]) <= 2) { parts[parts.length - 2] += parts.pop(); }
+    parts.forEach(function (w, k) { L.push({ s: (k ? "    " : "  > ") + w, hi: hi, id: m.id }); });
     L.push({ s: "", id: m.id, gap: true });
     return L;
   }
   function newestFirst(msgs) { return msgs.slice().reverse(); }
+  function rowY(r) { return HEADTOP + (r + FIRST) * LRH + LRH / 2; }
   function boardText(ctx, s, y, hi, color) {
-    if (hi && s) { ctx.fillStyle = GREEN; ctx.fillRect(X0 - 8, y - RH / 2 + 2, cols(s) * CW + 16, RH - 4); }
+    if (hi && s) { ctx.fillStyle = GREEN; ctx.fillRect(X0 - 8, y - LRH / 2 + 2, cols(s) * LCW + 16, LRH - 4); }
     var x = X0;
     for (var j = 0; j < s.length; j++) {
       var ch = s[j], wd = wide(ch) ? 2 : 1;
       if (ch !== " ") {
         ctx.fillStyle = hi ? BG : color;
-        ctx.font = wd === 2 ? (hi ? "700 21px " : "500 21px ") + CJK : (hi ? "700 20px " : "500 20px ") + MONO;
-        ctx.fillText(ch, x + (wd === 2 ? 1 : 0), y);
+        ctx.font = wd === 2 ? (hi ? "700 " : "500 ") + 21 * BS + "px " + CJK : (hi ? "700 " : "500 ") + 20 * BS + "px " + MONO;
+        ctx.fillText(ch, x + (wd === 2 ? BS : 0), y);
       }
-      x += CW * wd;
+      x += LCW * wd;
     }
     return x;
   }
   function boardHeader(ctx, clock, count, cmd, note, cursor) {
-    var y0 = Y0 + OFF * RH + RH / 2;
+    var y0 = HEADTOP + LRH / 2;
     var ex = cmdLine(ctx, cmd, note, y0);
-    if (count == null) return;
-    var right = "即時 LIVE｜共 " + count + " 則";
-    var rw = 0; for (var q = 0; q < right.length; q++) rw += (wide(right[q]) ? 2 : 1) * 10.8;
-    smallText(ctx, right, 990 - rw, y0, BRIGHT, 18);
-    if (Math.floor(clock * 1.6) % 2 === 0) { ctx.fillStyle = GREEN; ctx.beginPath(); ctx.arc(990 - rw - 14, y0, 6, 0, Math.PI * 2); ctx.fill(); }
+    if (count != null) {
+      var right = MOBILE ? "共 " + count + " 則" : "即時 LIVE｜共 " + count + " 則", size = 18 * BS;
+      var rw = textWidth(right, size);
+      smallText(ctx, right, 990 - rw, y0, BRIGHT, size);
+      if (Math.floor(clock * 1.6) % 2 === 0) { ctx.fillStyle = GREEN; ctx.beginPath(); ctx.arc(990 - rw - 14 * BS, y0, 6 * BS, 0, Math.PI * 2); ctx.fill(); }
+    }
     if (cursor && Math.floor(clock * 2.6) % 2 === 0) {
-      var cx = ex + (note ? (note.length * 2 + 4) * 10.8 : 6);
-      ctx.fillStyle = GREEN; ctx.fillRect(cx + 4, Y0 + OFF * RH + 5, CW, RH - 10);
+      ctx.fillStyle = GREEN; ctx.fillRect(ex + 6, HEADTOP + 5 * BS, LCW, LRH - 10 * BS);
     }
   }
   // 一頁放得下幾則（由最新算起）
@@ -872,14 +891,14 @@ function makeGlowPoster(CODE) {
     drawBase(ctx, clock);
     drawProjects(ctx);
     boardHeader(ctx, clock, msgs.length, "> tail -f ./messages.log", "即時留言", true);
-    if (!msgs.length) { boardText(ctx, "  (等待第一則留言 ...)", Y0 + (OFF + 2) * RH + RH / 2, false, MID); return; }
+    if (!msgs.length) { boardText(ctx, "  (等待第一則留言 ...)", rowY(0), false, MID); return; }
     var list = newestFirst(msgs).slice(0, Math.max(1, pageCount(msgs))), L = [];
     list.forEach(function (m, i) { L = L.concat(msgLines(m, i < 1)); });
     var reveal = st.newId ? Math.floor((clock - st.newStart) * 28) : 1e9, used = 0, newRows = [];
     for (var r = 0; r < BROWS && r < L.length; r++) {
-      var ln = L[r], s2 = ln.s, y = Y0 + (r + 2 + OFF) * RH + RH / 2;
+      var ln = L[r], s2 = ln.s, y = rowY(r);
       if (st.newId && ln.id === st.newId) {
-        if (!ln.gap) newRows.push(r + 2 + OFF);
+        if (!ln.gap) newRows.push(r);
         if (reveal <= used) continue;
         s2 = s2.slice(0, Math.max(0, reveal - used)); used += ln.s.length;
       }
@@ -889,10 +908,11 @@ function makeGlowPoster(CODE) {
     if (st.newId && newRows.length && age < 6) {
       var a = 1 - cl((age - 5.4) / 0.6), g = outExpo(cl(age / 0.4));
       var rTop = newRows[0], rBot = newRows[newRows.length - 1];
-      var by = Y0 + rTop * RH - 6, bh = (rBot - rTop + 1) * RH + 12, bw = 900 + (1 - g) * 60, bx = 540 - bw / 2;
+      var by = rowY(rTop) - LRH / 2 - 6, bh = (rBot - rTop + 1) * LRH + 12, bw = 900 + (1 - g) * 60, bx = 540 - bw / 2;
       bracket(ctx, bx, by, bw, bh, a * g);
-      ctx.globalAlpha = a * g; ctx.fillStyle = GREEN; ctx.fillRect(990 - 118, by + bh + 4, 118, 24);
-      ctx.fillStyle = BG; ctx.font = "700 16px " + MONO + ", " + CJK; ctx.fillText("NEW 新留言", 990 - 108, by + bh + 17); ctx.globalAlpha = 1;
+      var lw = 118 * BS, lh = 24 * BS;
+      ctx.globalAlpha = a * g; ctx.fillStyle = GREEN; ctx.fillRect(990 - lw, by + bh + 4, lw, lh);
+      ctx.fillStyle = BG; ctx.font = "700 " + 16 * BS + "px " + MONO + ", " + CJK; ctx.fillText("NEW 新留言", 990 - lw + 10 * BS, by + bh + 4 + lh / 2); ctx.globalAlpha = 1;
     }
   }
   // 重播較早的留言：rp = { from, count, start }（from 以最新為第 0 則）
@@ -901,7 +921,7 @@ function makeGlowPoster(CODE) {
     var list = newestFirst(msgs).slice(rp.from, rp.from + rp.count), L = [];
     list.forEach(function (m) { L = L.concat(msgLines(m, false)); });
     var left = msgs.length - (rp.from + rp.count);
-    L.push({ s: left > 0 ? "-- 剩下 " + left + " 則，下次繼續 --" : "-- 已全部重播完畢，下次從頭開始 --", dim: true });
+    L.push({ s: left > 0 ? "-- 剩下 " + left + " 則，下次繼續 --" : "-- 已全部重播完畢 --", dim: true });
     L.push({ s: "", gap: true });
     L.push({ s: "> clear", cmd: true, note: "回到最新留言" });
     return L;
@@ -912,14 +932,15 @@ function makeGlowPoster(CODE) {
     var a = rp.from + 1, b = Math.min(msgs.length, rp.from + rp.count);
     boardHeader(ctx, clock, null, "> cat messages.log | sort -r", "重播較早的留言（第 " + a + "～" + b + " 則）", false);
     var L = replayLines(msgs, rp), n = Math.floor((clock - rp.start) * REPLAY_RATE) + 1;
-    var shown = L.slice(0, Math.min(n, L.length)), top = Math.max(0, shown.length - BROWS), ex = X0, lastY = 0;
+    var rowsAvail = BROWS - (MOBILE ? 1 : 0); // 手機版的「> clear」註解多佔一行
+    var shown = L.slice(0, Math.min(n, L.length)), top = Math.max(0, shown.length - rowsAvail), lastY = 0;
     for (var r = top; r < shown.length; r++) {
-      var ln = shown[r], y = Y0 + (r - top + 2 + OFF) * RH + RH / 2;
-      if (ln.cmd) ex = cmdLine(ctx, ln.s, ln.note, y);
-      else ex = boardText(ctx, ln.s, y, false, ln.dim ? MID : ln.head ? BRIGHT : GREEN);
+      var ln = shown[r], y = rowY(r - top);
+      if (ln.cmd) cmdLine(ctx, ln.s, ln.note, y);
+      else boardText(ctx, ln.s, y, false, ln.dim ? MID : ln.head ? BRIGHT : GREEN);
       lastY = y;
     }
-    if (Math.floor(clock * 2.6) % 2 === 0 && lastY) { ctx.fillStyle = GREEN; ctx.fillRect(X0, lastY + RH / 2 + 5, CW, RH - 10); }
+    if (Math.floor(clock * 2.6) % 2 === 0 && lastY) { ctx.fillStyle = GREEN; ctx.fillRect(X0, lastY + LRH / 2 + 5 + (MOBILE ? LRH : 0), LCW, LRH - 10 * BS); }
     return n > L.length + 1; // 印完並停一下 → 結束
   }
   function replayDuration(msgs, rp) { return (replayLines(msgs, rp).length + 1) / REPLAY_RATE; }
@@ -933,6 +954,7 @@ function makeGlowPoster(CODE) {
     drawReplay: drawReplay,
     replayDuration: replayDuration,
     pageCount: pageCount,
+    setMobile: setMobile,
     drawSmallQR: drawSmallQR,
     reset: reset,
     setCode: setCode,
