@@ -1,32 +1,89 @@
 <!doctype html>
 <html lang="zh-Hant">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
-<title>留言給「真」的來了 — 聶永真 講座＋互動專題評圖</title>
-<link rel="stylesheet" href="css/form.css">
-</head>
-<body>
-<main class="wrap">
-  <div class="bar glow"><span>NTUA × VCD</span><span class="mono">↺↻</span><span>講座＋互動專題評圖</span></div>
-  <p class="cmd mono glow">&gt; run message.exe</p>
-  <h1 class="glow">「真」的來了</h1>
-  <p class="muted lead">想說的話、想問聶永真的問題，送出後會即時出現在門口的大螢幕上。</p>
-  <form id="f" novalidate>
-    <label class="mono" for="nick">[ NICKNAME ] 選填，最多 12 字</label>
-    <input id="nick" name="nick" maxlength="12" autocomplete="nickname" placeholder="GUEST">
-    <label class="mono" for="text">[ MESSAGE ] 最多 60 字</label>
-    <textarea id="text" name="text" maxlength="60" required placeholder="例如：你做設計時，怎麼知道「夠了」？"></textarea>
-    <div class="count mono" id="count" aria-live="polite">0 / 60</div>
-    <div class="row"><button id="go" type="submit">送出 →</button><span class="mono muted" id="cool"></span></div>
-    <div class="log mono glow" id="log" role="status" aria-live="polite"></div>
-  </form>
-  <div id="done" class="done is-hidden" role="status" aria-live="polite"></div>
-  <p class="muted mono foot">2026.12.10 THU 12:00–14:00 ｜ 3003 教室<br>國立臺灣藝術大學 視覺傳達設計學系<br>訊息會公開顯示；不當內容會被隱藏。</p>
-</main>
-<script type="module" src="js/send.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap"
+    />
+    <title>留言給「真」的來了 — 聶永真 講座＋互動專題評圖</title>
+    <link rel="stylesheet" href="css/form.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="bar glow">
+        <span>NTUA × VCD</span><span class="mono">↺↻</span
+        ><span>講座＋互動專題評圖</span>
+      </div>
+      <p class="cmd mono glow">&gt; run message.exe</p>
+      <h1 class="glow">「真」的來了</h1>
+      <p class="muted lead">
+        想說的話、想問聶永真設計師的問題，送出後會即時出現在
+        <a href="./index.html">> 留言板上</a>
+      </p>
+      <pre class="notice mono" aria-label="留言須知">
+&gt; cat 留言須知.txt
+// 留言會即時公開顯示在門口的大螢幕上
+// 請勿留下電話、email、網址、帳號等個人資料（系統會自動遮蔽）
+// 騷擾、歧視、色情、惡意內容會被自動擋下或由管理員隱藏
+// 22:00–08:00 的留言會先審核，隔天早上才會出現
+// 每支手機每 30 秒限一則，每天最多 10 則
+// 不會蒐集你的姓名或聯絡方式；活動結束後留言將會刪除</pre
+      >
+      <p id="night" class="night mono is-hidden" role="status">
+        ● 現在是夜間時段（22:00–08:00），留言會先審核，隔天早上才會出現。
+      </p>
+      <form id="f" novalidate>
+        <label class="mono" for="nick">[ NICKNAME ] 選填，最多 12 字</label>
+        <input
+          id="nick"
+          name="nick"
+          maxlength="12"
+          autocomplete="nickname"
+          placeholder="GUEST"
+        />
+        <label class="mono" for="text">[ MESSAGE ] 最多 60 字</label>
+        <textarea
+          id="text"
+          name="text"
+          maxlength="60"
+          required
+          placeholder="例如：你做設計時，怎麼知道「夠了」？"
+        ></textarea>
+        <div class="count mono" id="count" aria-live="polite">0 / 60</div>
+        <div class="row">
+          <button id="go" type="submit">送出 →</button
+          ><span class="mono muted" id="cool"></span>
+        </div>
+        <div
+          class="log mono glow"
+          id="log"
+          role="status"
+          aria-live="polite"
+        ></div>
+      </form>
+      <div
+        id="done"
+        class="done is-hidden"
+        role="status"
+        aria-live="polite"
+      ></div>
+      <div id="closed" class="done is-hidden" role="status">
+        [ CLOSED ] 活動已結束，留言已關閉。<br />謝謝你的參與！
+      </div>
+      <p class="muted mono foot">
+        2026.12.10 THU 12:00–14:00 ｜ 3003 教室<br />國立臺灣藝術大學
+        視覺傳達設計學系<br />訊息會公開顯示；電話、email、網址會自動遮蔽，不當內容會被隱藏。<br />本網站受
+        reCAPTCHA 保護，適用 Google
+        <a href="https://policies.google.com/privacy">隱私權政策</a>與<a
+          href="https://policies.google.com/terms"
+          >服務條款</a
+        >。
+      </p>
+    </main>
+    <script type="module" src="js/send.js"></script>
+  </body>
 </html>

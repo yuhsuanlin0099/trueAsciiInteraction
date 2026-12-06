@@ -1,62 +1,184 @@
 /* 展示頁：門口大螢幕 1080×1920，依視窗等比縮放 */
-html, body { margin: 0; height: 100%; background: #050805; overflow: hidden; cursor: none; }
-.mono { font-family: 'JetBrains Mono', 'DejaVu Sans Mono', monospace; }
-.glow { text-shadow: 0 0 10px rgba(80, 255, 130, 0.55), 0 0 2px rgba(200, 255, 210, 0.8); }
-.glow-strong { text-shadow: 0 0 18px rgba(80, 255, 130, 0.6), 0 0 3px rgba(220, 255, 225, 0.9); }
-.is-hidden { display: none !important; }
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #050805;
+  overflow: hidden;
+  cursor: none;
+}
+.mono {
+  font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+}
+.glow {
+  text-shadow:
+    0 0 10px rgba(80, 255, 130, 0.55),
+    0 0 2px rgba(200, 255, 210, 0.8);
+}
+.glow-strong {
+  text-shadow:
+    0 0 18px rgba(80, 255, 130, 0.6),
+    0 0 3px rgba(220, 255, 225, 0.9);
+}
+.is-hidden {
+  display: none !important;
+}
 
 .stage {
-  position: absolute; left: 50%; top: 50%;
-  width: 1080px; height: 1920px; overflow: hidden;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
   transform-origin: center center;
-  background: #050805; color: #E2FFE7;
-  font-family: 'Noto Sans TC', 'Noto Sans CJK TC', sans-serif;
+  background: #050805;
+  color: #e2ffe7;
+  font-family: "Noto Sans TC", "Noto Sans CJK TC", sans-serif;
 }
+
 .stage__canvas {
-  position: absolute; left: 0; top: 0; width: 1080px; height: 1920px;
-  filter: drop-shadow(0 0 5px rgba(80, 255, 130, 0.75)) drop-shadow(0 0 16px rgba(80, 255, 130, 0.35));
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1080px;
+  height: 1920px;
+  filter: drop-shadow(0 0 5px rgba(80, 255, 130, 0.75))
+    drop-shadow(0 0 16px rgba(80, 255, 130, 0.35));
 }
 
 /* 上下角落標籤 */
 .labels {
-  position: absolute; left: 40px; right: 40px;
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center;
-  font-size: 26px; font-weight: 700; letter-spacing: 0.04em; color: #D9FFE0;
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #d9ffe0;
 }
-.labels--top { top: 52px; }
-.labels--bottom { top: 1730px; }
-.labels__mid { text-align: center; }
-.labels__end { text-align: right; }
+.labels--top {
+  top: 52px;
+}
+.labels--bottom {
+  top: 1730px;
+}
+.labels__mid {
+  text-align: center;
+}
+.labels__end {
+  text-align: right;
+}
 
 /* 主標畫面 */
-.title-wrap { position: absolute; left: 0; right: 0; top: 770px; }
+.title-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 770px;
+}
 .title {
-  margin: 0; text-align: center; white-space: nowrap;
-  font-size: 140px; line-height: 150px; font-weight: 900; color: #E2FFE7;
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 140px;
+  line-height: 150px;
+  font-weight: 900;
+  color: #e2ffe7;
 }
-.tc { display: inline-block; width: 1em; text-align: center; }
-.tc.scr { color: #3FA85E; font-family: 'JetBrains Mono', 'DejaVu Sans Mono', monospace; font-weight: 700; }
+.tc {
+  display: inline-block;
+  width: 1em;
+  text-align: center;
+}
+.tc.scr {
+  color: #3fa85e;
+  font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  font-weight: 700;
+}
 .name {
-  position: absolute; left: 0; right: 0; top: 948px;
-  display: flex; justify-content: center; align-items: baseline; gap: 18px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 948px;
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 18px;
 }
-.name__zh { font-size: 48px; font-weight: 700; letter-spacing: 0.08em; color: #E2FFE7; }
-.name__en { font-size: 22px; letter-spacing: 0.14em; color: #9DFFB4; }
+.name__zh {
+  font-size: 48px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #e2ffe7;
+}
+.name__en {
+  font-size: 22px;
+  letter-spacing: 0.14em;
+  color: #9dffb4;
+}
 .sub {
-  position: absolute; left: 0; right: 0; top: 1016px; text-align: center;
-  font-size: 26px; font-weight: 500; letter-spacing: 0.12em; color: #9DFFB4;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 1016px;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: #9dffb4;
 }
 
 /* 底部資訊與常駐網址 */
 .venue {
-  position: absolute; left: 40px; right: 40px; top: 1800px; text-align: center;
-  font-size: 24px; letter-spacing: 0.06em; color: #9DFFB4;
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  top: 1800px;
+  text-align: center;
+  font-size: 24px;
+  letter-spacing: 0.06em;
+  color: #9dffb4;
 }
 .url {
-  position: absolute; left: 40px; right: 40px; top: 1854px; text-align: center;
-  font-size: 20px; letter-spacing: 0.04em; color: #7DFF9A;
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  top: 1854px;
+  text-align: center;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+  color: #7dff9a;
 }
 .scanlines {
-  position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0.25) 2px, rgba(0, 0, 0, 0) 4px);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.25) 2px,
+    rgba(0, 0, 0, 0) 4px
+  );
+}
+
+/* 斷線提示 */
+.net {
+  position: absolute;
+  right: 40px;
+  top: 104px;
+  padding: 6px 12px;
+  background: #050805;
+  border: 1px solid #7dff9a;
+  color: #7dff9a;
+  font-size: 18px;
+  letter-spacing: 0.04em;
+}
+/* reCAPTCHA 標誌不顯示在大螢幕上（留言頁有文字說明） */
+.grecaptcha-badge {
+  visibility: hidden;
 }

@@ -19,7 +19,22 @@
     <button id="out" type="button" hidden>登出</button>
     <span class="mono muted" id="who" role="status" aria-live="polite"></span>
   </div>
-  <p class="muted">按「隱藏」後，訊息會立刻從大螢幕上消失；再按「恢復」可以重新顯示。</p>
+  <section id="panel" class="panel is-hidden" aria-label="現場控制">
+    <div class="panel__row">
+      <div><strong class="mono">[ 緊急暫停 ]</strong><p class="muted" id="pause-state"></p></div>
+      <button id="pause" type="button">緊急暫停</button>
+    </div>
+    <div class="panel__row">
+      <div><strong class="mono">[ 留言開關 ]</strong><p class="muted" id="close-state"></p></div>
+      <button id="close" type="button">關閉留言</button>
+    </div>
+  </section>
+  <p class="muted">按「隱藏」後，訊息會立刻從大螢幕上消失；按「顯示」可以重新顯示。緊急暫停時，以及夜間 22:00–08:00 的新留言，會先停在這裡，按「顯示」才會上螢幕。</p>
+  <div class="filters" role="group" aria-label="篩選">
+    <button type="button" data-f="all" aria-pressed="true">全部</button>
+    <button type="button" data-f="pending" aria-pressed="false">未顯示／待審核</button>
+    <button type="button" data-f="today" aria-pressed="false">今天</button>
+  </div>
   <div class="table-box"><table>
     <thead><tr><th scope="col">編號</th><th scope="col">時間</th><th scope="col">暱稱</th><th scope="col">內容</th><th scope="col">操作</th></tr></thead>
     <tbody id="rows"><tr><td colspan="5" class="muted">請先登入。</td></tr></tbody>

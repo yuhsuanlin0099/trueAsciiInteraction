@@ -281,7 +281,8 @@ function makeGlowPoster(CODE) {
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
     ctx.font = "700 24px " + MONO;
-    ctx.fillText("INCOMING MESSAGE", 44, 52);
+    ctx.font = "700 24px " + MONO + ", " + CJK;
+    ctx.fillText("INCOMING MESSAGE ／ 新留言", 44, 52);
     ctx.textAlign = "right";
     ctx.font = "700 52px " + MONO;
     ctx.fillText("#" + alertNow.no, bw - 44, 56);
@@ -762,7 +763,7 @@ function makeGlowPoster(CODE) {
     };
   }
 
-  // ======== 留言板（主畫面） ========
+  // ======== 留言板（主畫面）：新的在上方 ========
   var PROJ = [
     ["[0101] abandon_設計師的噩夢", "[0106] 勇闖視傳系"],
     ["[0102] 偷做一天就好", "[0107] 我昨天早上起床發現我長了5～根白頭髮"],
@@ -771,7 +772,7 @@ function makeGlowPoster(CODE) {
     ["[0105] 黑水溝", "[0110] 照冥 LIGHT THE VOID"],
   ];
   var OFF = 7; // 作品清單佔的行數
-  var BROWS = ROWS - 2 - OFF; // 留言板可用行數
+  var BROWS = ROWS - 4 - OFF; // 留言板可用行數（底部留空，避開星號與 QR）
   function smallText(ctx, s, x, y, color, size) {
     var cw = size * 0.6;
     for (var j = 0; j < s.length; j++) {
@@ -779,23 +780,21 @@ function makeGlowPoster(CODE) {
         wd = wide(ch) ? 2 : 1;
       if (ch !== " ") {
         ctx.fillStyle = color;
-        ctx.font =
-          wd === 2
-            ? "500 " + size * 1.05 + "px " + CJK
-            : "500 " + size + "px " + MONO;
+        ctx.font = wd === 2 ? "500 " + size * 1.05 + "px " + CJK : "500 " + size + "px " + MONO;
         ctx.fillText(ch, x, y);
       }
       x += cw * wd;
     }
+    return x;
+  }
+  // 指令＋較暗的中文註解
+  function cmdLine(ctx, cmd, note, y) {
+    var x = boardText(ctx, cmd, y, false, GREEN);
+    if (note) smallText(ctx, "  # " + note, x, y, MID, 18);
+    return x;
   }
   function drawProjects(ctx) {
-    var y = Y0 + RH / 2;
-    boardText(ctx, "> ls ./INTERACTIVE_PROJECTS/", y, false, GREEN);
-    ctx.textAlign = "right";
-    ctx.fillStyle = MID;
-    ctx.font = "500 18px " + MONO;
-    ctx.fillText("10 found", 990, y);
-    ctx.textAlign = "left";
+    cmdLine(ctx, "> ls ./INTERACTIVE_PROJECTS/", "互動專題作品 10 件", Y0 + RH / 2);
     for (var r = 0; r < PROJ.length; r++) {
       var yy = Y0 + RH + 12 + r * 24;
       smallText(ctx, PROJ[r][0], X0, yy, BRIGHT, 16);
@@ -816,167 +815,122 @@ function makeGlowPoster(CODE) {
     ctx.clearRect(0, 0, W, H);
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    [90, 540, 990].forEach(function (x) {
-      dashed(ctx, x, 0, x, H);
-    });
+    [90, 540, 990].forEach(function (x) { dashed(ctx, x, 0, x, H); });
     [120, 1700].forEach(function (y) {
-      ctx.strokeStyle = "#123620";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(W, y);
-      ctx.stroke();
+      ctx.strokeStyle = "#123620"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
     });
-    star(ctx, 90, 180, clock, 1);
-    star(ctx, 990, 180, clock, 2);
-    star(ctx, 90, 1640, clock, 3);
-    star(ctx, 990, 1640, clock, 4);
+    star(ctx, 90, 180, clock, 1); star(ctx, 990, 180, clock, 2); star(ctx, 90, 1640, clock, 3); star(ctx, 990, 1640, clock, 4);
   }
-  function boardLines(msgs) {
-    var L = [];
-    msgs.forEach(function (m, i) {
-      var hi = i >= msgs.length - 3,
-        d = new Date(m.ts);
-      var hh =
-        ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
-      L.push({
-        s: "[" + hh + "]  #" + m.no + "  " + (m.nick || "GUEST"),
-        hi: hi,
-        id: m.id,
-        head: true,
-      });
-      wrapCols(m.text, 58).forEach(function (w, k) {
-        L.push({ s: (k ? "    " : "  > ") + w, hi: hi, id: m.id });
-      });
-      L.push({ s: "", id: m.id, gap: true });
-    });
+  // msgs：依時間由舊到新；畫面上由新到舊
+  function msgLines(m, hi) {
+    var d = new Date(m.ts);
+    var hh = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+    var L = [{ s: "[" + hh + "]  #" + m.no + "  " + (m.nick || "GUEST"), hi: hi, id: m.id, head: true }];
+    wrapCols(m.text, 58).forEach(function (w, k) { L.push({ s: (k ? "    " : "  > ") + w, hi: hi, id: m.id }); });
+    L.push({ s: "", id: m.id, gap: true });
     return L;
   }
+  function newestFirst(msgs) { return msgs.slice().reverse(); }
   function boardText(ctx, s, y, hi, color) {
-    if (hi && s) {
-      ctx.fillStyle = GREEN;
-      ctx.fillRect(X0 - 8, y - RH / 2 + 2, cols(s) * CW + 16, RH - 4);
-    }
+    if (hi && s) { ctx.fillStyle = GREEN; ctx.fillRect(X0 - 8, y - RH / 2 + 2, cols(s) * CW + 16, RH - 4); }
     var x = X0;
     for (var j = 0; j < s.length; j++) {
-      var ch = s[j],
-        wd = wide(ch) ? 2 : 1;
+      var ch = s[j], wd = wide(ch) ? 2 : 1;
       if (ch !== " ") {
         ctx.fillStyle = hi ? BG : color;
-        ctx.font =
-          wd === 2
-            ? (hi ? "700 21px " : "500 21px ") + CJK
-            : (hi ? "700 20px " : "500 20px ") + MONO;
+        ctx.font = wd === 2 ? (hi ? "700 21px " : "500 21px ") + CJK : (hi ? "700 20px " : "500 20px ") + MONO;
         ctx.fillText(ch, x + (wd === 2 ? 1 : 0), y);
       }
       x += CW * wd;
     }
     return x;
   }
-  // st: { top: 第一行的索引 或 null（貼齊最新）, newId, newStart }
+  function boardHeader(ctx, clock, count, cmd, note, cursor) {
+    var y0 = Y0 + OFF * RH + RH / 2;
+    var ex = cmdLine(ctx, cmd, note, y0);
+    if (count == null) return;
+    var right = "即時 LIVE｜共 " + count + " 則";
+    var rw = 0; for (var q = 0; q < right.length; q++) rw += (wide(right[q]) ? 2 : 1) * 10.8;
+    smallText(ctx, right, 990 - rw, y0, BRIGHT, 18);
+    if (Math.floor(clock * 1.6) % 2 === 0) { ctx.fillStyle = GREEN; ctx.beginPath(); ctx.arc(990 - rw - 14, y0, 6, 0, Math.PI * 2); ctx.fill(); }
+    if (cursor && Math.floor(clock * 2.6) % 2 === 0) {
+      var cx = ex + (note ? (note.length * 2 + 4) * 10.8 : 6);
+      ctx.fillStyle = GREEN; ctx.fillRect(cx + 4, Y0 + OFF * RH + 5, CW, RH - 10);
+    }
+  }
+  // 一頁放得下幾則（由最新算起）
+  function pageCount(msgs) {
+    var list = newestFirst(msgs), used = 0, n = 0;
+    for (var i = 0; i < list.length; i++) { var k = msgLines(list[i], false).length; if (used + k - 1 > BROWS) break; used += k; n++; }
+    return n;
+  }
+  // st: { newId, newStart }
   function drawBoard(ctx, clock, msgs, st) {
     drawBase(ctx, clock);
     drawProjects(ctx);
-    var y0 = Y0 + OFF * RH + RH / 2;
-    boardText(ctx, "> tail -f ./messages.log", y0, false, GREEN);
-    var live = msgs.length + " 則";
-    ctx.textAlign = "right";
-    ctx.fillStyle = BRIGHT;
-    ctx.font = "700 20px " + MONO;
-    ctx.fillText("LIVE  " + live, 990, y0);
-    if (Math.floor(clock * 1.6) % 2 === 0) {
-      ctx.fillStyle = GREEN;
-      ctx.beginPath();
-      ctx.arc(
-        990 - (("LIVE  " + live).length + 1) * 12 - 6,
-        y0,
-        7,
-        0,
-        Math.PI * 2,
-      );
-      ctx.fill();
-    }
-    ctx.textAlign = "left";
-    var L = boardLines(msgs),
-      pinned = st.top == null;
-    var top = pinned
-      ? Math.max(0, L.length - BROWS)
-      : Math.max(0, Math.min(st.top, L.length - BROWS));
-    var reveal = st.newId ? Math.floor((clock - st.newStart) * 28) : 1e9,
-      used = 0,
-      endX = X0,
-      endRow = 2 + OFF,
-      newRows = [];
-    if (!L.length) {
-      var ex0 = boardText(
-        ctx,
-        "  (waiting for messages ...)",
-        Y0 + (OFF + 2) * RH + RH / 2,
-        false,
-        MID,
-      );
-      if (Math.floor(clock * 2.6) % 2 === 0) {
-        ctx.fillStyle = GREEN;
-        ctx.fillRect(ex0 + 4, Y0 + (OFF + 2) * RH + 5, CW, RH - 10);
-      }
-      return;
-    }
-    for (var r = 0; r < BROWS && top + r < L.length; r++) {
-      var ln = L[top + r],
-        s2 = ln.s,
-        y = Y0 + (r + 2 + OFF) * RH + RH / 2;
+    boardHeader(ctx, clock, msgs.length, "> tail -f ./messages.log", "即時留言", true);
+    if (!msgs.length) { boardText(ctx, "  (等待第一則留言 ...)", Y0 + (OFF + 2) * RH + RH / 2, false, MID); return; }
+    var list = newestFirst(msgs).slice(0, Math.max(1, pageCount(msgs))), L = [];
+    list.forEach(function (m, i) { L = L.concat(msgLines(m, i < 1)); });
+    var reveal = st.newId ? Math.floor((clock - st.newStart) * 28) : 1e9, used = 0, newRows = [];
+    for (var r = 0; r < BROWS && r < L.length; r++) {
+      var ln = L[r], s2 = ln.s, y = Y0 + (r + 2 + OFF) * RH + RH / 2;
       if (st.newId && ln.id === st.newId) {
-        newRows.push(r + 2 + OFF);
+        if (!ln.gap) newRows.push(r + 2 + OFF);
         if (reveal <= used) continue;
-        s2 = s2.slice(0, Math.max(0, reveal - used));
-        used += ln.s.length;
+        s2 = s2.slice(0, Math.max(0, reveal - used)); used += ln.s.length;
       }
-      var col = ln.head ? BRIGHT : GREEN;
-      var ex = boardText(ctx, s2, y, ln.hi, col);
-      if (s2) {
-        endX = ex;
-        endRow = r + 2 + OFF;
-      }
+      boardText(ctx, s2, y, ln.hi, ln.head ? BRIGHT : GREEN);
     }
-    if (pinned && Math.floor(clock * 2.6) % 2 === 0) {
-      ctx.fillStyle = GREEN;
-      ctx.fillRect(endX + 6, Y0 + endRow * RH + 5, CW, RH - 10);
-    }
-    // NEW 對焦框
     var age = clock - (st.newStart || -99);
     if (st.newId && newRows.length && age < 6) {
-      var a = 1 - cl((age - 5.4) / 0.6),
-        g = outExpo(cl(age / 0.4));
-      var rTop = newRows[0],
-        rBot = newRows[newRows.length - 1] - 1;
-      var by = Y0 + rTop * RH - 6,
-        bh = (rBot - rTop + 1) * RH + 12,
-        bw = 900 + (1 - g) * 60,
-        bx = 540 - bw / 2;
+      var a = 1 - cl((age - 5.4) / 0.6), g = outExpo(cl(age / 0.4));
+      var rTop = newRows[0], rBot = newRows[newRows.length - 1];
+      var by = Y0 + rTop * RH - 6, bh = (rBot - rTop + 1) * RH + 12, bw = 900 + (1 - g) * 60, bx = 540 - bw / 2;
       bracket(ctx, bx, by, bw, bh, a * g);
-      ctx.globalAlpha = a * g;
-      ctx.fillStyle = GREEN;
-      ctx.fillRect(990 - 64, by - 30, 64, 24);
-      ctx.fillStyle = BG;
-      ctx.font = "700 16px " + MONO;
-      ctx.fillText("NEW", 990 - 50, by - 17);
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = a * g; ctx.fillStyle = GREEN; ctx.fillRect(990 - 118, by + bh + 4, 118, 24);
+      ctx.fillStyle = BG; ctx.font = "700 16px " + MONO + ", " + CJK; ctx.fillText("NEW 新留言", 990 - 108, by + bh + 17); ctx.globalAlpha = 1;
     }
-    return L.length;
   }
-  function boardInfo(msgs) {
-    return { total: boardLines(msgs).length, rows: BROWS };
+  // 重播較早的留言：rp = { from, count, start }（from 以最新為第 0 則）
+  var REPLAY_RATE = 1.5; // 每秒印出的行數
+  function replayLines(msgs, rp) {
+    var list = newestFirst(msgs).slice(rp.from, rp.from + rp.count), L = [];
+    list.forEach(function (m) { L = L.concat(msgLines(m, false)); });
+    var left = msgs.length - (rp.from + rp.count);
+    L.push({ s: left > 0 ? "-- 剩下 " + left + " 則，下次繼續 --" : "-- 已全部重播完畢，下次從頭開始 --", dim: true });
+    L.push({ s: "", gap: true });
+    L.push({ s: "> clear", cmd: true, note: "回到最新留言" });
+    return L;
   }
-  function drawSmallQR(ctx) {
-    if (QR) drawQR(ctx, 846, 1556, 108, 1, 0.95);
+  function drawReplay(ctx, clock, msgs, rp) {
+    drawBase(ctx, clock);
+    drawProjects(ctx);
+    var a = rp.from + 1, b = Math.min(msgs.length, rp.from + rp.count);
+    boardHeader(ctx, clock, null, "> cat messages.log | sort -r", "重播較早的留言（第 " + a + "～" + b + " 則）", false);
+    var L = replayLines(msgs, rp), n = Math.floor((clock - rp.start) * REPLAY_RATE) + 1;
+    var shown = L.slice(0, Math.min(n, L.length)), top = Math.max(0, shown.length - BROWS), ex = X0, lastY = 0;
+    for (var r = top; r < shown.length; r++) {
+      var ln = shown[r], y = Y0 + (r - top + 2 + OFF) * RH + RH / 2;
+      if (ln.cmd) ex = cmdLine(ctx, ln.s, ln.note, y);
+      else ex = boardText(ctx, ln.s, y, false, ln.dim ? MID : ln.head ? BRIGHT : GREEN);
+      lastY = y;
+    }
+    if (Math.floor(clock * 2.6) % 2 === 0 && lastY) { ctx.fillStyle = GREEN; ctx.fillRect(X0, lastY + RH / 2 + 5, CW, RH - 10); }
+    return n > L.length + 1; // 印完並停一下 → 結束
   }
+  function replayDuration(msgs, rp) { return (replayLines(msgs, rp).length + 1) / REPLAY_RATE; }
+  function drawSmallQR(ctx) { if (QR) drawQR(ctx, 846, 1556, 108, 1, 0.95); }
   return {
     W: W,
     H: H,
     LOOP: LOOP,
     draw: draw,
     drawBoard: drawBoard,
-    boardInfo: boardInfo,
+    drawReplay: drawReplay,
+    replayDuration: replayDuration,
+    pageCount: pageCount,
     drawSmallQR: drawSmallQR,
     reset: reset,
     setCode: setCode,

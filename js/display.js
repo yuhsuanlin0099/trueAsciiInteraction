@@ -1,4 +1,4 @@
-import { firebaseConfig, FB, msgCode, mask } from './config.js';
+import { initFirebase, FB, msgCode, clean, cleanNick } from './config.js';
 
 // ---- 畫面縮放與全螢幕 ----
 const stage = document.getElementById('stage');
@@ -24,38 +24,60 @@ try {
   document.getElementById('url').classList.remove('is-hidden');
 }
 
-// ---- 狀態 ----
-const INTERLUDE = 15;     // 完整原版動畫：作品清單與程式碼 → 主標 → 留言提示＋大 QR
-const GAP = 90;           // 每 90 秒穿插一次；有新訊息就重新計算
-const TAKEOVER = 6;       // 綠色大框停留秒數
-const HOLD = 20;          // 留言多於一頁時：停在最新 20 秒，再從頭慢慢捲一次
-const ROLL_STEP = 0.5;    // 捲動速度：每 0.5 秒一行
+// ---- 狀態與時間安排（一輪 75 秒）----
+// 0:00 穿插動畫 15 秒 → 0:15 最新一頁 20 秒 → 0:35 cat 重播最多 25 秒 → 1:00 最新一頁 15 秒 → 再穿插
+const INTERLUDE = 15;       // 原版動畫：作品清單與程式碼 → 主標 → 留言提示＋大 QR
+const GAP = 60;             // 留言板停留 60 秒後穿插一次；有新訊息就重新計算
+const TAKEOVER = 6;         // 綠色大框停留秒數
+const REPLAY_AT = 20;       // 回到留言板 20 秒後開始重播較早的留言
+const REPLAY_MAX = 25;      // 每次重播最多 25 秒
+const QUIET_AFTER_NEW = 45; // 新訊息後 45 秒內不重播
 const now = () => performance.now() / 1000;
 let messages = [];
-let mode = 'interlude', interStart = now(), nextInter = Infinity;
-let newId = null, newStart = 0, alertsEnd = 0;
-let roll = { phase: 'hold', since: now(), top: null };
+let mode = 'interlude', interStart = now(), nextInter = Infinity, boardStart = 0;
+let newId = null, newStart = 0, alertsEnd = 0, lastNewAt = -999;
+let replay = null, replayDoneThisCycle = false, replayCursor = null;
 
+function enterBoard(c) { mode = 'board'; boardStart = c; replay = null; }
 function onNewMessage(m) {
   const c = now();
   eng.pushAlert(m);
   alertsEnd = Math.max(alertsEnd, c) + TAKEOVER;
-  newId = m.id; newStart = alertsEnd;
+  newId = m.id; newStart = alertsEnd; lastNewAt = c;
   nextInter = alertsEnd + GAP;
-  if (mode === 'interlude') mode = 'board';              // 立即中斷穿插動畫
-  roll = { phase: 'hold', since: alertsEnd, top: null };  // 回到最新
+  enterBoard(c);                                   // 立即中斷穿插動畫或重播
+  replayDoneThisCycle = false;
 }
+
+// 決定這次要重播哪幾則（分批輪流；最新一頁本來就看得到，從下一則開始）
+function nextReplay(c) {
+  const page = eng.pageCount(messages), total = messages.length;
+  if (total <= page) return null;
+  if (replayCursor == null || replayCursor < page || replayCursor >= total) replayCursor = page;
+  let count = 1;
+  while (replayCursor + count < total && eng.replayDuration(messages, { from: replayCursor, count: count + 1 }) <= REPLAY_MAX) count++;
+  const rp = { from: replayCursor, count, start: c };
+  replayCursor += count;
+  return rp;
+}
+
+// ---- 斷線提示 ----
+const net = document.getElementById('net');
+function setNet(ok) { net.classList.toggle('is-hidden', ok); }
+addEventListener('offline', () => setNet(false));
+addEventListener('online', () => setNet(true));
+setNet(navigator.onLine);
 
 // ---- Firebase 即時訊息 ----
 (async () => {
   try {
-    const { initializeApp } = await import(`${FB}/firebase-app.js`);
+    const app = await initFirebase();
     const { getFirestore, collection, query, where, onSnapshot } = await import(`${FB}/firebase-firestore.js`);
-    const db = getFirestore(initializeApp(firebaseConfig));
+    const db = getFirestore(app);
     let ready = false;
     onSnapshot(query(collection(db, 'messages'), where('hidden', '==', false)), (snap) => {
       const list = [];
-      snap.forEach(d => { const v = d.data({ serverTimestamps: 'estimate' }); list.push({ id: d.id, no: msgCode(d.id), text: mask(v.text), nick: mask(v.nick).trim(), ts: v.createdAt ? v.createdAt.toMillis() : Date.now() }); });
+      snap.forEach(d => { const v = d.data({ serverTimestamps: 'estimate' }); list.push({ id: d.id, no: msgCode(d.id), text: clean(v.text), nick: cleanNick(v.nick), ts: v.createdAt ? v.createdAt.toMillis() : Date.now() }); });
       list.sort((a, b) => a.ts - b.ts);
       messages = list;
       if (ready) snap.docChanges().forEach(ch => {
@@ -63,31 +85,28 @@ function onNewMessage(m) {
         if (ch.type === 'removed') { eng.dropAlert(ch.doc.id); if (newId === ch.doc.id) newId = null; }
       });
       ready = true;
-    }, (err) => console.warn('Firestore error', err));
+    }, (err) => { console.warn('Firestore error', err); setNet(false); });
   } catch (e) { console.warn('Firebase unavailable; board runs without live messages', e); }
 })();
-
-// ---- 留言多於一頁時的自動捲動 ----
-function updateRoll(c) {
-  const { total, rows } = eng.boardInfo(messages);
-  if (total <= rows) { roll = { phase: 'hold', since: c, top: null }; return null; }
-  if (roll.phase === 'hold') {
-    if (c - roll.since > HOLD) roll = { phase: 'roll', since: c, top: 0 };
-    return null;
-  }
-  const top = Math.floor((c - roll.since) / ROLL_STEP);
-  if (top >= total - rows) { roll = { phase: 'hold', since: c, top: null }; return null; }
-  return top;
-}
 
 // ---- 主迴圈 ----
 function frame() {
   const c = now();
-  if (mode === 'interlude' && c - interStart >= INTERLUDE) { mode = 'board'; nextInter = c + GAP; roll = { phase: 'hold', since: c, top: null }; }
-  if (mode === 'board' && c >= nextInter && c >= alertsEnd) { mode = 'interlude'; interStart = c; }
+  if (mode === 'interlude' && c - interStart >= INTERLUDE) { enterBoard(c); nextInter = c + GAP; replayDoneThisCycle = false; }
+  if (mode !== 'interlude' && c >= nextInter && c >= alertsEnd) { mode = 'interlude'; interStart = c; replay = null; }
+  if (mode === 'board' && !replayDoneThisCycle && c >= alertsEnd
+      && c - boardStart >= REPLAY_AT && c - lastNewAt >= QUIET_AFTER_NEW && nextInter - c > 12) {
+    replayDoneThisCycle = true;
+    replay = nextReplay(c);
+    if (replay) mode = 'replay';
+  }
   let ui = { show: false, name: false, sub: false, chars: [] };
   if (mode === 'interlude') ui = eng.draw(ctx, c - interStart);
-  else { eng.drawBoard(ctx, c, messages, { top: updateRoll(c), newId, newStart }); eng.drawSmallQR(ctx); }
+  else if (mode === 'replay') {
+    const done = eng.drawReplay(ctx, c, messages, replay);
+    eng.drawSmallQR(ctx);
+    if (done || c - replay.start > REPLAY_MAX + 2) enterBoard(c);
+  } else { eng.drawBoard(ctx, c, messages, { newId, newStart }); eng.drawSmallQR(ctx); }
   const alerting = eng.drawAlert(ctx, c);
   tt.classList.toggle('is-hidden', !ui.show || alerting);
   nm.classList.toggle('is-hidden', !ui.name || alerting);
@@ -101,6 +120,8 @@ requestAnimationFrame(frame);
 window.__poster = {
   eng,
   setMessages: (m) => { messages = m; },
+  skip: () => { const c = now(); enterBoard(c); nextInter = c + GAP; },          // 跳過穿插動畫
+  replayNow: () => { const c = now(); replay = nextReplay(c); if (replay) mode = 'replay'; }, // 立刻重播
   demo: (text = '這是一則測試訊息，看看會不會立即出現在留言板上。', nick = 'TEST') => {
     const m = { id: 'demo' + Date.now(), no: 'DEMO', text, nick, ts: Date.now() };
     messages = [...messages, m]; onNewMessage(m);

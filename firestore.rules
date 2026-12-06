@@ -1,22 +1,76 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // 管理員：用 Google 帳號的 UID 判斷
     function isAdmin() {
-      return request.auth != null
-        && request.auth.token.email == 'bonjour0099@gmail.com'
-        && request.auth.token.email_verified == true;
+      return request.auth != null && request.auth.uid == 'q5NEsbMCLWPh3QkqmKX234hbjq43';
     }
+    // 現場開關（管理頁設定）：paused = 先審核再顯示；closed = 停止留言
+    function settingsPath() {
+      return /databases/$(database)/documents/settings/app;
+    }
+    function paused() {
+      return exists(settingsPath()) && get(settingsPath()).data.paused == true;
+    }
+    function closed() {
+      return exists(settingsPath()) && get(settingsPath()).data.closed == true;
+    }
+    // 夜間審核：台北時間 22:00–08:00（= UTC 14:00–24:00）
+    function night() {
+      return request.time.hours() >= 14;
+    }
+    // 台北時間的第幾天（每日上限用）
+    function today() {
+      return math.floor((request.time.toMillis() + 28800000) / 86400000);
+    }
+    function limitPath() {
+      return /databases/$(database)/documents/limits/$(request.auth.uid);
+    }
+
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && id == 'app'
+        && request.resource.data.keys().hasOnly(['paused', 'closed'])
+        && request.resource.data.paused is bool
+        && request.resource.data.closed is bool;
+    }
+
+    // 每支手機（匿名登入）的限流紀錄：30 秒一則、每天最多 10 則
+    match /limits/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['last', 'day', 'count'])
+        && request.resource.data.last == request.time
+        && request.resource.data.day == today()
+        && request.resource.data.count == 1;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['last', 'day', 'count'])
+        && request.resource.data.last == request.time
+        && request.time > resource.data.last + duration.value(30, 's')
+        && request.resource.data.day == today()
+        && request.resource.data.count == (resource.data.day == today() ? resource.data.count + 1 : 1)
+        && request.resource.data.count <= 10;
+      allow delete: if false;
+    }
+
     match /messages/{id} {
-      // 大螢幕只讀得到未隱藏的訊息；管理員讀得到全部
+      // 大螢幕只讀得到已顯示的訊息；管理員讀得到全部
       allow read: if resource.data.hidden == false || isAdmin();
-      // 任何人都能新增，但格式、字數受限，時間必須是伺服器時間
-      allow create: if request.resource.data.keys().hasOnly(['text', 'nick', 'createdAt', 'hidden'])
+      // 新增：要有匿名身分、同一批次更新了限流紀錄、留言沒關閉、格式字數受限、伺服器時間；
+      // 緊急暫停或夜間時段，新留言一定要先隱藏（等審核）
+      allow create: if request.auth != null
+        && existsAfter(limitPath())
+        && getAfter(limitPath()).data.last == request.time
+        && !closed()
+        && request.resource.data.keys().hasOnly(['text', 'nick', 'createdAt', 'hidden'])
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 60
+        && request.resource.data.text.matches('(?s).*\\S.*')
         && request.resource.data.nick is string
         && request.resource.data.nick.size() <= 12
-        && request.resource.data.hidden == false
+        && request.resource.data.hidden == (paused() || night())
         && request.resource.data.createdAt == request.time;
       // 只有管理員能改，而且只能改 hidden 欄位
       allow update: if isAdmin()
