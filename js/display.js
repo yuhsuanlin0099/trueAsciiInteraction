@@ -1,17 +1,18 @@
 import { initFirebase, FB, msgCode, clean, cleanNick } from './config.js';
+import { setLogMessages, setLogEnabled } from './log.js';
 
 // ---- 畫面縮放與全螢幕 ----
-const stage = document.getElementById('stage');
-function fit() { const s = Math.min(innerWidth / 1080, innerHeight / 1920); stage.style.transform = `translate(-50%, -50%) scale(${s})`; }
+const stage = document.getElementById('stage'), hero = document.getElementById('hero');
+function fit() { const s = Math.min(innerWidth / 1080, hero.clientHeight / 1920); stage.style.transform = `translate(-50%, -50%) scale(${s})`; }
 addEventListener('resize', fit); fit();
 const fs = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
 addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'f') fs(); });
-addEventListener('dblclick', fs);
+addEventListener('dblclick', () => { if (!mq.matches) fs(); }); // 手機點兩下不切全螢幕
 
 const eng = makeGlowPoster(BASE_CODE);
 // 手機（寬度 < 600px）：留言板文字放大 2 倍、收起作品清單
 const mq = matchMedia('(max-width: 599px)');
-const applyMobile = () => { eng.setMobile(mq.matches); document.body.classList.toggle('is-mobile', mq.matches); };
+const applyMobile = () => { eng.setMobile(mq.matches); document.body.classList.toggle('is-mobile', mq.matches); setLogEnabled(mq.matches); fit(); };
 mq.addEventListener('change', applyMobile); applyMobile();
 const ctx = document.getElementById('cv').getContext('2d');
 const tcs = document.querySelectorAll('.tc');
@@ -84,6 +85,7 @@ setNet(navigator.onLine);
       snap.forEach(d => { const v = d.data({ serverTimestamps: 'estimate' }); list.push({ id: d.id, no: msgCode(d.id), text: clean(v.text), nick: cleanNick(v.nick), ts: v.createdAt ? v.createdAt.toMillis() : Date.now() }); });
       list.sort((a, b) => a.ts - b.ts);
       messages = list;
+      setLogMessages(list);
       if (ready) snap.docChanges().forEach(ch => {
         if (ch.type === 'added') { const m = list.find(x => x.id === ch.doc.id); if (m) onNewMessage(m); }
         if (ch.type === 'removed') { eng.dropAlert(ch.doc.id); if (newId === ch.doc.id) newId = null; }
@@ -123,11 +125,11 @@ requestAnimationFrame(frame);
 // 測試用：在 console 輸入 __poster.demo() 會模擬一則新訊息
 window.__poster = {
   eng,
-  setMessages: (m) => { messages = m; },
+  setMessages: (m) => { messages = m; setLogMessages(m); },
   skip: () => { const c = now(); enterBoard(c); nextInter = c + GAP; },          // 跳過穿插動畫
   replayNow: () => { const c = now(); replay = nextReplay(c); if (replay) mode = 'replay'; }, // 立刻重播
   demo: (text = '這是一則測試訊息，看看會不會立即出現在留言板上。', nick = 'TEST') => {
     const m = { id: 'demo' + Date.now(), no: 'DEMO', text, nick, ts: Date.now() };
-    messages = [...messages, m]; onNewMessage(m);
+    messages = [...messages, m]; setLogMessages(messages); onNewMessage(m);
   }
 };

@@ -191,3 +191,182 @@ body {
   .url { top: 1852px; font-size: 26px; }
   .net { font-size: 30px; }
 }
+
+/* 第一屏：海報區（桌機與 iPad 就是整個畫面） */
+.hero {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ---- 手機版：海報下方的完整留言清單＋批踢踢風格頁數列 ---- */
+@media (max-width: 599px) {
+  html,
+  body {
+    height: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    cursor: auto;
+  }
+  .hero {
+    height: 100vh;
+    height: 100svh; /* 用最小視窗高度，網址列收合時海報不會跳動 */
+  }
+  .hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    margin: 0 auto;
+    width: max-content;
+    padding: 6px 12px;
+    background: none;
+    border: 0;
+    color: #7dff9a;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    animation: hint-blink 1.6s steps(2, start) infinite;
+  }
+}
+@keyframes hint-blink {
+  to {
+    opacity: 0.35;
+  }
+}
+
+.log {
+  min-height: 100svh;
+  padding: 20px 16px calc(130px + env(safe-area-inset-bottom));
+  background: #050805;
+  color: #d9ffe0;
+  font-size: 15px;
+  line-height: 1.6;
+  border-top: 1px dashed #2f7a45;
+}
+.log__cmd {
+  color: #7dff9a;
+  font-weight: 700;
+}
+.log__note,
+.log__count,
+.log__sep,
+.log__end,
+.log__time {
+  color: #4fae6a;
+  font-weight: 400;
+}
+.log__count {
+  margin-bottom: 8px;
+}
+.log__page {
+  scroll-margin-top: 12px;
+}
+.log__sep {
+  margin: 14px 0 6px;
+  text-align: center;
+  letter-spacing: 0.1em;
+}
+.log__item {
+  padding: 8px 10px 8px 26px;
+  position: relative;
+  border-bottom: 1px dotted #1f4a2c;
+}
+.log__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  color: #7dff9a;
+}
+.log__cur {
+  position: absolute;
+  left: 8px;
+  visibility: hidden;
+}
+.log__no {
+  font-weight: 700;
+}
+.log__time {
+  margin-left: auto;
+}
+.log__text {
+  font-family: "Noto Sans TC", "Noto Sans CJK TC", sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* 游標所在的那一則：螢光綠底、深色字 */
+.log__item.is-cur {
+  background: #7dff9a;
+  color: #050805;
+}
+.log__item.is-cur .log__head,
+.log__item.is-cur .log__time {
+  color: #050805;
+}
+.log__item.is-cur .log__cur {
+  visibility: visible;
+}
+.log__empty,
+.log__end {
+  text-align: center;
+  margin: 24px 0;
+}
+
+.pager {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+  background: #050805;
+  border-top: 1px solid #7dff9a;
+  color: #7dff9a;
+  font-size: 14px;
+  text-align: center;
+}
+.pager button {
+  font: inherit;
+  color: #7dff9a;
+  background: none;
+  border: 0;
+  padding: 6px 7px;
+  min-width: 34px;
+  min-height: 36px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pager button:disabled {
+  color: #2f7a45;
+  cursor: default;
+}
+.pager__status {
+  color: #4fae6a;
+  margin-bottom: 2px;
+}
+.pager__row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.pager__pages {
+  display: flex;
+  align-items: center;
+}
+.pager__num.is-cur {
+  background: #7dff9a;
+  color: #050805;
+  font-weight: 700;
+}
+.pager__gap {
+  padding: 0 4px;
+  color: #4fae6a;
+}
+.pager__new {
+  display: block;
+  width: 100%;
+  margin-bottom: 4px;
+  background: #7dff9a !important;
+  color: #050805 !important;
+  font-weight: 700;
+  animation: hint-blink 1.2s steps(2, start) infinite;
+}

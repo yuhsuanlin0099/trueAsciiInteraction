@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="css/display.css" />
   </head>
   <body>
+    <div id="hero" class="hero">
     <div id="stage" class="stage">
       <canvas
         id="cv"
@@ -58,6 +59,25 @@
       </div>
       <div class="scanlines" aria-hidden="true"></div>
     </div>
+      <button id="hint" class="hint mono is-hidden" type="button">↓ 往下滑看全部留言</button>
+    </div>
+
+    <!-- 手機版：完整留言清單（寬度 < 600px 才顯示） -->
+    <main id="log" class="log mono is-hidden" aria-label="全部留言">
+      <div class="log__cmd">&gt; cat messages.log | sort -r <span class="log__note"># 全部留言，新的在上面</span></div>
+      <div id="log-count" class="log__count"></div>
+      <div id="log-list" class="log__list"></div>
+      <div class="log__end">-- END --</div>
+    </main>
+    <nav id="pager" class="pager mono is-hidden" aria-label="留言頁數">
+      <button id="pager-new" class="pager__new is-hidden" type="button"></button>
+      <div id="pager-status" class="pager__status" role="status"></div>
+      <div class="pager__row">
+        <button id="pager-prev" class="pager__step" type="button">◀上頁</button>
+        <span id="pager-pages" class="pager__pages"></span>
+        <button id="pager-next" class="pager__step" type="button">下頁▶</button>
+      </div>
+    </nav>
     <script
       src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"
       integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"
