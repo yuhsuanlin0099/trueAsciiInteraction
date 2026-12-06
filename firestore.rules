@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'bonjour0099@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    match /messages/{id} {
+      // 大螢幕只讀得到未隱藏的訊息；管理員讀得到全部
+      allow read: if resource.data.hidden == false || isAdmin();
+      // 任何人都能新增，但格式、字數受限，時間必須是伺服器時間
+      allow create: if request.resource.data.keys().hasOnly(['text', 'nick', 'createdAt', 'hidden'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 60
+        && request.resource.data.nick is string
+        && request.resource.data.nick.size() <= 12
+        && request.resource.data.hidden == false
+        && request.resource.data.createdAt == request.time;
+      // 只有管理員能改，而且只能改 hidden 欄位
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden'])
+        && request.resource.data.hidden is bool;
+      allow delete: if false;
+    }
+  }
+}

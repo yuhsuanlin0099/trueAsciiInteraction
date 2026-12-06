@@ -1,0 +1,382 @@
+// 動態海報的繪製引擎（canvas）與預設程式碼文案
+var BASE_CODE = [
+    'NTUA-VCD BIOS v2026.12.10  (C) 視覺傳達設計學系',
+    'Memory test ...... 3003K OK',
+    'Detecting drives . /ntua /vcd /3003 /咖啡',
+    '',
+    '[ OK ] Booting 視傳系 kernel 12.10',
+    '[ OK ] Mounting /ntua/vcd/room_3003',
+    '[ OK ] Starting service: 評圖.service',
+    '[ OK ] Loading 真.dll ........................ done',
+    '[WARN] sleep.dll not found, continuing anyway',
+    '[ OK ] Loading fonts ......................... 2,147 個',
+    '[WARN] 字型授權：請自行確認',
+    '[ OK ] Calibrating #0000AA ................... 藍',
+    '[ OK ] Syncing deadline ...................... 12:00',
+    '[FAIL] Syncing 進度 .......................... retry',
+    '[ OK ] Syncing 進度 .......................... 差不多',
+    '[ OK ] Scanning INTERACTIVE_PROJECTS/ ........ 10 found',
+    '',
+    '> ls -la ./INTERACTIVE_PROJECTS/',
+    '',
+    '[0101] Abode creative cloud之你不能成為設計師',
+    '       └─ LICENSE EXPIRED',
+    '[0102] 偷做一天就好',
+    '       └─ RUNNING (1 day left)',
+    '[0103] 告解室',
+    '       └─ LISTENING ...',
+    '[0104] FROGet',
+    '       └─ RETRY? [Y/n]',
+    '[0105] 黑水溝',
+    '       └─ DEPTH: unknown',
+    '[0106] 勇闖視傳系',
+    '       └─ LEVEL 1 / ∞',
+    '[0107] 我昨天早上起床發現我長了5～根白頭髮',
+    '       └─ COUNT++',
+    '[0108] 卡啦卡啦煎起來!',
+    '       └─ TEMP 180°C',
+    '[0109] 要打去練舞室打',
+    '       └─ BPM 128',
+    '[0110] 照冥 LIGHT THE VOID',
+    '       └─ LUMEN > 0',
+    '',
+    '> cat /var/log/designer.log',
+    '',
+    '12-03 23:58  開始做',
+    '12-04 02:14  // TODO: 把對齊對齊',
+    '12-04 03:40  最終版.ai',
+    '12-04 03:41  最終版_改.ai',
+    '12-04 04:12  自動儲存救了我一命',
+    '12-04 04:13  最終版_真的最終版_v7.ai',
+    '12-04 09:00  「可以再大一點嗎？」',
+    '12-04 09:01  // 第 37 次',
+    '12-05 01:30  Ctrl+Z × 48',
+    '12-05 01:31  Ctrl+Shift+Z × 47',
+    '12-05 03:00  咖啡.exe 已停止回應',
+    '12-05 03:01  咖啡.exe 已重新啟動',
+    '12-06 05:20  // 先這樣，明天再改',
+    '12-07 05:20  // 先這樣，明天再改',
+    '12-08 05:20  // 先這樣，明天再改',
+    '12-09 23:59  // 真的先這樣',
+    '12-10 11:59  檔案上傳中 ███████░░░ 70%',
+    '',
+    '> run critique.js',
+    '',
+    'function critique(work) {',
+    '  if (!work.exists)  return "先做出來";',
+    '  if (!work.isTrue)  throw new Error("不夠真");',
+    '  if (work.isTrue)   return work.next();',
+    '}',
+    '',
+    'const ROOM    = "3003";',
+    'const DATE    = "2026.12.10";',
+    'const TIME    = "12:00–14:00";',
+    'const PROJECT = INTERACTIVE_PROJECTS;',
+    '',
+    '// 好的互動，不用說明書',
+    '// 壞的互動，說明書也救不了',
+    '// 使用者不會照你想的方式使用',
+    '// 使用者永遠是對的',
+    '// 使用者剛剛按了三次同一個按鈕',
+    '// 留白不是沒做完',
+    '// 沒做完不是留白',
+    '',
+    'while (true) {',
+    '  design();',
+    '  doubt();',
+    '  design();',
+    '}',
+    '',
+    '/^真$/.test(你的作品)       // ?',
+    '/^真$/.test(你的作品 + 你)  // !',
+    '',
+    'for (const p of PROJECT) {',
+    '  load(p);',
+    '  present(p);',
+    '  listen();',
+    '  revise(p);',
+    '}',
+    '',
+    '[ OK ] Loading feedback',
+    '[ OK ] Parsing 意見',
+    '[WARN] 意見數量 > 預期',
+    '[ OK ] Converting 意見 → 下一版',
+    '[ OK ] Backing up 自信心',
+    '[WARN] 備份失敗，請攜帶本人到場',
+    '',
+    'SYSTEM CHECK',
+    '  CPU ............ 學生',
+    '  GPU ............ 筆電散熱孔',
+    '  RAM ............ 咖啡因',
+    '  STORAGE ........ 雲端（快滿了）',
+    '  NETWORK ........ 系館 Wi-Fi（看心情）',
+    '  UPTIME ......... 72:14:03',
+    ''
+  ];
+
+function makeGlowPoster(CODE) {
+  CODE = CODE.slice();
+  var W = 1080, H = 1920, LOOP = 15, URL = 'yuhsuanlin0099.github.io/true/send';
+  var X0 = 96, Y0 = 236, CW = 12, RH = 29, ROWS = 49;
+  var GREEN = '#7DFF9A', BRIGHT = '#E2FFE7', MID = '#3FA85E', DARK = '#1E4D2B', BG = '#050805';
+  var MONO = '"JetBrains Mono", "DejaVu Sans Mono", monospace', CJK = '"Noto Sans TC", "Noto Sans CJK TC", sans-serif';
+  function h(a, b) { var s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); }
+  function cl(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function outExpo(x) { return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x); }
+  function inExpo(x) { return x <= 0 ? 0 : Math.pow(2, 10 * x - 10); }
+  function wide(ch) { return /[⺀-鿿豈-﫿＀-｠　-〿]/.test(ch); }
+  function cols(s) { var n = 0; for (var k = 0; k < s.length; k++) n += wide(s[k]) ? 2 : 1; return n; }
+  // scroll timing
+  var T0 = 1.5, T1 = 4.9, NEW = 17, at = [], i;
+  function retime() {
+    var w = [], sum = 0; at = [];
+    for (i = 0; i < NEW; i++) { var v = CODE[ROWS + i] === '' ? 0.5 : 0.75 + h(i, 4) * 0.6; w.push(v); sum += v; }
+    var acc = 0; for (i = 0; i < NEW; i++) { acc += w[i]; at.push(T0 + (T1 - T0) * acc / sum); }
+  }
+  retime();
+  var HI = {}, lastHi = false, QR = null;
+  function setQR(m) { QR = m; }
+  // QR：螢光綠底、近黑格子；reveal 0..1 由上往下印出
+  function drawQR(ctx, x, y, size, reveal, alpha) {
+    if (!QR) return;
+    var n = QR.length, quiet = 3, cell = size / (n + quiet * 2);
+    ctx.globalAlpha = alpha; ctx.fillStyle = GREEN; ctx.fillRect(x, y, size, size * Math.min(1, reveal * 1.15));
+    ctx.fillStyle = BG;
+    var rows = Math.floor(n * reveal);
+    for (var r = 0; r < rows; r++) for (var c = 0; c < n; c++) if (QR[r][c]) ctx.fillRect(Math.round(x + (c + quiet) * cell), Math.round(y + (r + quiet) * cell), Math.ceil(cell), Math.ceil(cell));
+    if (reveal < 1) { ctx.fillStyle = BRIGHT; ctx.fillRect(x - 6, y + (rows + quiet) * cell, size + 12, 3); }
+    ctx.globalAlpha = 1;
+  }
+  function setCode(c, hi) { CODE = c; HI = hi || {}; retime(); }
+  // live message alerts
+  var alerts = [], alertStart = -1, alertNow = null;
+  function pushAlert(m) { alerts.push(m); }
+  function dropAlert(id) { alerts = alerts.filter(function (a) { return a.id !== id; }); if (alertNow && alertNow.id === id) alertNow = null; }
+  function wrapCols(s, n) { var out = [], cur = '', c = 0; for (var k = 0; k < s.length; k++) { var wd = wide(s[k]) ? 2 : 1; if (c + wd > n) { out.push(cur); cur = ''; c = 0; } cur += s[k]; c += wd; } if (cur) out.push(cur); return out; }
+  function drawAlert(ctx, clock) {
+    if (!alertNow && alerts.length) { alertNow = alerts.shift(); alertStart = clock; }
+    if (!alertNow) return false;
+    var u = clock - alertStart, D = 6;
+    if (u > D) { alertNow = null; return false; }
+    var inA = outExpo(cl(u / 0.4)), outA = 1 - cl((u - (D - 0.35)) / 0.35), a = inA * outA;
+    ctx.globalAlpha = 0.82 * a; ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+    if (u < 0.12) { ctx.globalAlpha = 0.35 * (1 - u / 0.12); ctx.fillStyle = GREEN; ctx.fillRect(0, 0, W, H); }
+    var lines = wrapCols(alertNow.text, 28), bw = 900, bh = 250 + lines.length * 76, sc2 = 0.92 + 0.08 * inA;
+    var bx = 540 - bw * sc2 / 2, by = 960 - bh * sc2 / 2;
+    ctx.save(); ctx.translate(bx, by); ctx.scale(sc2, sc2);
+    ctx.globalAlpha = a; ctx.fillStyle = GREEN; ctx.fillRect(0, 0, bw, bh);
+    ctx.fillStyle = BG; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.font = '700 24px ' + MONO; ctx.fillText('INCOMING MESSAGE', 44, 52);
+    ctx.textAlign = 'right'; ctx.font = '700 52px ' + MONO; ctx.fillText('#' + alertNow.no, bw - 44, 56); ctx.textAlign = 'left';
+    ctx.fillRect(44, 100, bw - 88, 3);
+    var nk = (alertNow.nick || 'GUEST') + ' ：', nx = 44;
+    for (var q = 0; q < nk.length; q++) { var w0 = wide(nk[q]) ? 2 : 1; ctx.font = w0 === 2 ? '700 33px ' + CJK : '700 32px ' + MONO; ctx.fillText(nk[q], nx, 150); nx += 19.2 * w0; }
+    var typed = Math.floor(cl((u - 0.35) / 1.4) * alertNow.text.length), shown = 0, cx2 = 44, cy2 = 0;
+    for (var k = 0; k < lines.length; k++) {
+      var seg = lines[k].slice(0, Math.max(0, typed - shown)); shown += lines[k].length;
+      var x = 44; cy2 = 226 + k * 76;
+      for (var j = 0; j < seg.length; j++) { var wd = wide(seg[j]) ? 2 : 1; ctx.font = wd === 2 ? '900 58px ' + CJK : '700 56px ' + MONO; ctx.fillText(seg[j], x, cy2); x += 29 * wd; }
+      cx2 = x;
+      if (seg.length < lines[k].length) break;
+    }
+    if (Math.floor(clock * 2.6) % 2 === 0) ctx.fillRect(cx2 + 4, cy2 - 30, 26, 60);
+    ctx.restore(); ctx.globalAlpha = 1;
+    return true;
+  }
+  function kind(s) {
+    if (s.indexOf('[WARN]') === 0 || s.indexOf('[FAIL]') === 0) return 'inv';
+    if (s.trim().indexOf('//') === 0) return 'dim';
+    return 'fg';
+  }
+  function drawLine(ctx, s, row, t, partial) {
+    var y = Y0 + row * RH + RH / 2, k = kind(s);
+    var fade = row < 3 ? (row + 1) / 4 : row > ROWS - 3 ? 0.55 + 0.45 * (ROWS - row) / 3 : 1;
+    if (partial !== undefined) s = s.slice(0, partial);
+    var mm = /^\[MSG (\w+)\]/.exec(s), hiLine = mm ? !!HI[mm[1]] : (lastHi && /^ {11}\S/.test(s));
+    lastHi = hiLine;
+    if (hiLine) {
+      var full = cols(s);
+      ctx.globalAlpha = fade * (t < 1.4 ? cl(t / 1.4) : 1); ctx.fillStyle = GREEN;
+      ctx.fillRect(X0 - 6, y - RH / 2 + 2, full * CW + 12, RH - 4); ctx.globalAlpha = 1;
+    }
+    var x = X0, col = 0;
+    for (var j = 0; j < s.length; j++) {
+      var ch = s[j], wd = wide(ch) ? 2 : 1;
+      var cn = col / 75, px = x, a = fade;
+      var ia = 0.03 + 0.85 * cn + 0.1 * h(row * 97 + col, 1);         // assemble: left -> right
+      var ix = 99;   // disperse: right edge first
+      if (t < ia) { x += CW * wd; col += wd; continue; }
+      var scr = false;
+      var fa = (t - ia) / 0.5;
+      if (fa < 1) { var e = outExpo(cl(fa)); px -= (1 - e) * (100 + 240 * h(row * 97 + col, 3)); a *= 0.3 + 0.7 * e; scr = fa < 0.3; }
+      if (t > ix) { var fx = cl((t - ix) / 0.5); if (fx >= 1) { x += CW * wd; col += wd; continue; } var ex = inExpo(fx); px += ex * (200 + 360 * h(row * 97 + col, 4)); a *= 1 - ex; scr = h(row * 97 + col, Math.floor(t * 24)) < 0.5; }
+      if (ch !== ' ') {
+        if (k === 'inv' && j < 6) { ctx.globalAlpha = a; ctx.fillStyle = GREEN; ctx.fillRect(px, y - 13, CW * wd, 26); ctx.fillStyle = BG; }
+        else ctx.fillStyle = hiLine ? BG : k === 'dim' ? MID : (/^\[MSG/.test(s) ? BRIGHT : (j < 6 && /^\[\d{4}\]/.test(s) ? BRIGHT : GREEN));
+        ctx.globalAlpha = a;
+        var c2 = scr ? '#%*+=01'[Math.floor(h(row * 97 + col, Math.floor(t * 24)) * 7)] : ch;
+        ctx.font = wd === 2 && !scr ? '500 21px ' + CJK : '500 20px ' + MONO;
+        ctx.fillText(c2, px + (wd === 2 ? 1 : 0), y);
+      } else if (k === 'inv' && j < 6) { ctx.globalAlpha = a; ctx.fillStyle = GREEN; ctx.fillRect(px, y - 13, CW, 26); }
+      x += CW * wd; col += wd;
+    }
+    ctx.globalAlpha = 1;
+    return x;
+  }
+  function bracket(ctx, x, y, bw, bh, alpha) {
+    var L = 16;
+    ctx.globalAlpha = alpha * 0.35; ctx.strokeStyle = BRIGHT; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, bw, bh);
+    ctx.globalAlpha = alpha; ctx.lineWidth = 3; ctx.beginPath();
+    [[x, y, 1, 1], [x + bw, y, -1, 1], [x, y + bh, 1, -1], [x + bw, y + bh, -1, -1]].forEach(function (c) {
+      ctx.moveTo(c[0], c[1] + c[3] * L); ctx.lineTo(c[0], c[1]); ctx.lineTo(c[0] + c[2] * L, c[1]);
+    });
+    ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  function dashed(ctx, x1, y1, x2, y2) {
+    ctx.strokeStyle = DARK; ctx.lineWidth = 1.5; ctx.setLineDash([8, 8]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
+  }
+  function star(ctx, x, y, t, k) {
+    if (h(k, Math.floor(t * 6)) < 0.08) return;
+    ctx.fillStyle = BRIGHT; ctx.font = '700 72px ' + MONO; ctx.textAlign = 'center'; ctx.fillText('*', x, y + 14); ctx.textAlign = 'left';
+  }
+  function reset() {}
+  function draw(ctx, t) {
+    var sc = ctx.canvas.width / W;
+    ctx.setTransform(sc, 0, 0, sc, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    [90, 540, 990].forEach(function (x) { dashed(ctx, x, 0, x, H); });
+    [120, 1700].forEach(function (y) { ctx.strokeStyle = '#123620'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); });
+    star(ctx, 90, 180, t, 1); star(ctx, 990, 180, t, 2); star(ctx, 90, 1640, t, 3); star(ctx, 990, 1640, t, 4);
+    ctx.textBaseline = 'middle';
+    var CMD = '> run 真的來了.exe';
+    if (t < 5.75) {
+      var n = 0; while (n < NEW && at[n] <= t) n++;
+      var top = n, lift = 0, fadeAll = 1;
+      if (t > 5.3) { var e = inExpo(cl((t - 5.3) / 0.45)); lift = e * ROWS * RH; fadeAll = 1 - e; }
+      ctx.save(); ctx.translate(0, -lift); ctx.globalAlpha = fadeAll;
+      lastHi = false; for (var r = 0; r < ROWS - 1; r++) drawLine(ctx, CODE[top + r] || '', r, t);
+      var s2, k2;
+      if (t < T1 + 0.05) {
+        s2 = CODE[top + ROWS - 1] || ''; var prev = n ? at[n - 1] : T0, nxt = n < NEW ? at[n] : T1;
+        k2 = t < T0 ? s2.length : Math.floor(s2.length * Math.min(1, (t - prev) / (nxt - prev) * 1.5));
+      } else { s2 = CMD; k2 = Math.floor(CMD.length * cl((t - 4.95) / 0.3)); }
+      var ex = drawLine(ctx, s2, ROWS - 1, t, k2);
+      if (t > 1.2 && Math.floor(t * 2.6) % 2 === 0) { ctx.fillStyle = GREEN; ctx.fillRect(ex, Y0 + (ROWS - 1) * RH + 5, CW, RH - 10); }
+      ctx.restore(); ctx.globalAlpha = 1;
+      // focus boxes on project lines
+      var vis = cl((t - 1.4) / 0.3) * (1 - cl((t - 5.0) / 0.3)), found = [];
+      if (vis > 0) {
+        for (r = 0; r < ROWS - 1; r++) { var L = CODE[top + r] || ''; if (/^\[(01\d\d|MSG \w+)\]/.test(L)) found.push([r, L]); }
+        found.sort(function (a, b) { return Math.abs(a[0] - 22) - Math.abs(b[0] - 22); });
+        var pick = []; found.forEach(function (f) { if (pick.length < 2 && pick.every(function (q) { return Math.abs(q[0] - f[0]) >= 8; })) pick.push(f); });
+        pick.forEach(function (f) {
+          var row = f[0], lock = cl(1 - Math.abs(row - 22) / 22);
+          var bw = cols(f[1]) * CW + 24, bh = RH + 14, bx = X0 - 12, by = Y0 + row * RH - 7;
+          var grow = 1 + (1 - outExpo(lock)) * 0.25, cx = bx + bw / 2, cy = by + bh / 2;
+          bracket(ctx, cx - bw * grow / 2, cy - bh * grow / 2, bw * grow, bh * grow, vis * (0.35 + 0.65 * lock));
+          if (lock > 0.55) {
+            var lbl = /^\[MSG/.test(f[1]) ? 'MESSAGE' : 'MATCH ' + f[1].slice(1, 5);
+            ctx.globalAlpha = vis; ctx.fillStyle = GREEN; ctx.fillRect(cx + bw * grow / 2 + 8, cy - 13, lbl.length * 10 + 16, 26);
+            ctx.fillStyle = BG; ctx.font = '700 16px ' + MONO; ctx.fillText(lbl, cx + bw * grow / 2 + 16, cy + 1); ctx.globalAlpha = 1;
+          }
+        });
+      }
+    } else {
+      // title scene: faint code texture + lock box around the title
+      var fin = cl((t - 5.75) / 0.4), fout = cl((t - 14.35) / 0.5);
+      for (var r2 = 0; r2 < ROWS; r2++) {
+        var y2c = Y0 + r2 * RH + RH / 2; if (y2c > 735 && y2c < 1075) continue; var ln = CODE[(r2 * 13 + 5) % CODE.length] || '';
+        var y2 = Y0 + r2 * RH + RH / 2, x2 = X0;
+        for (var j = 0; j < ln.length; j++) {
+          var ch = ln[j], wd = wide(ch) ? 2 : 1, cn = (x2 - X0) / 900;
+          var gone = fout > 0 ? inExpo(cl(fout * 1.6 - (1 - cn) * 0.6)) : 0;
+          if (ch !== ' ' && gone < 1) {
+            ctx.globalAlpha = 0.09 * fin * (1 - gone); ctx.fillStyle = GREEN;
+            ctx.font = wd === 2 ? '500 21px ' + CJK : '500 20px ' + MONO;
+            var c3 = h(r2 * 131 + j, Math.floor(t * 8)) < 0.03 ? '#' : ch;
+            ctx.fillText(c3, x2 + gone * 300, y2);
+          }
+          x2 += CW * wd;
+        }
+      }
+      ctx.globalAlpha = 1;
+      var lk = cl((t - 6.55) / 0.5), bo = 1 - cl((t - 8.35) / 0.3);
+      if (lk > 0 && bo > 0) {
+        var g = 1 + (1 - outExpo(lk)) * 0.35, bw2 = 900 * g, bh2 = 330 * g;
+        bracket(ctx, 540 - bw2 / 2, 905 - bh2 / 2, bw2, bh2, outExpo(lk) * bo);
+        if (lk >= 1) {
+          var lb = 'MATCH 真';
+          ctx.globalAlpha = bo; ctx.fillStyle = GREEN; ctx.fillRect(540 + bw2 / 2 - lb.length * 12 - 20, 905 - bh2 / 2 - 34, lb.length * 12 + 20, 26);
+          ctx.fillStyle = BG; ctx.font = '700 16px ' + MONO; ctx.fillText(lb, 540 + bw2 / 2 - lb.length * 12 - 10, 905 - bh2 / 2 - 20); ctx.globalAlpha = 1;
+        }
+      }
+    }
+    // ---- open-on-your-phone prompt ----
+    if (t >= 8.75 && t < 14.6) {
+      var pu = t - 8.75, po = 1 - cl((t - 14.25) / 0.35);
+      var l1 = '> 有話想對聶永真說？', n1 = Math.floor(cl(pu / 0.6) * l1.length);
+      ctx.globalAlpha = po; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+      var xx = 90;
+      for (var q1 = 0; q1 < n1; q1++) { var w1 = wide(l1[q1]) ? 2 : 1; ctx.fillStyle = BRIGHT; ctx.font = w1 === 2 ? '700 46px ' + CJK : '700 44px ' + MONO; ctx.fillText(l1[q1], xx, 770); xx += 26.4 * w1; }
+      var n2 = Math.floor(cl((pu - 0.7) / 1.0) * URL.length), ux = 90;
+      ctx.fillStyle = GREEN; ctx.font = '700 40px ' + MONO;
+      for (var q2 = 0; q2 < n2; q2++) { ctx.fillText(URL[q2], ux, 900); ux += 24; }
+      if (pu > 0.7 && Math.floor(t * 2.6) % 2 === 0) { ctx.fillRect(ux + 2, 876, 22, 48); }
+      if (pu > 1.9) {
+        var l3 = '用手機打開這個網址，訊息會即時出現在這裡', x3 = 90;
+        ctx.globalAlpha = po * cl((pu - 1.9) / 0.4); ctx.fillStyle = '#9DFFB4';
+        for (var q3 = 0; q3 < l3.length; q3++) { var w3 = wide(l3[q3]) ? 2 : 1; ctx.font = w3 === 2 ? '500 28px ' + CJK : '500 27px ' + MONO; ctx.fillText(l3[q3], x3, 990); x3 += 16.2 * w3; }
+      }
+      ctx.globalAlpha = 1;
+      var pl = cl((pu - 1.7) / 0.45);
+      if (pl > 0) {
+        var gg = 1 + (1 - outExpo(pl)) * 0.3, bw3 = 900 * gg, bh3 = 110 * gg;
+        bracket(ctx, 540 - bw3 / 2, 900 - bh3 / 2, bw3, bh3, outExpo(pl) * po);
+        if (pl >= 1) {
+          var lb3 = 'OPEN ON YOUR PHONE';
+          ctx.globalAlpha = po; ctx.fillStyle = GREEN; ctx.fillRect(990 - lb3.length * 11 - 20, 900 - bh3 / 2 - 34, lb3.length * 11 + 20, 26);
+          ctx.fillStyle = BG; ctx.font = '700 16px ' + MONO; ctx.fillText(lb3, 990 - lb3.length * 11 - 10, 900 - bh3 / 2 - 20); ctx.globalAlpha = 1;
+        }
+      }
+      var qr = cl((pu - 2.2) / 0.9);
+      if (qr > 0 && QR) {
+        var qs = 170, qx = 540 - qs / 2, qy = 1050;
+        drawQR(ctx, qx, qy, qs, qr, po);
+        if (qr >= 1) {
+          bracket(ctx, qx - 12, qy - 12, qs + 24, qs + 24, po);
+          var lb4 = 'SCAN TO SEND';
+          ctx.globalAlpha = po; ctx.fillStyle = GREEN; ctx.fillRect(qx - 12, qy + qs + 20, lb4.length * 11 + 20, 26);
+          ctx.fillStyle = BG; ctx.font = '700 16px ' + MONO; ctx.fillText(lb4, qx - 2, qy + qs + 34); ctx.globalAlpha = 1;
+        }
+      }
+    }
+    // drifting pixel fragments
+    var formed = cl((t - 1.2) / 0.5) * (1 - cl((t - 5.2) / 0.5));
+    for (var p = 0; formed > 0 && p < 40; p++) {
+      var life = (t * 0.4 + h(p, 1)) % 1, row2 = 3 + Math.floor(h(p, 2) * (ROWS - 6));
+      var bx2 = X0 - 6 - life * (60 + 120 * h(p, 3)), by2 = Y0 + row2 * RH + 8;
+      ctx.globalAlpha = formed * (1 - life) * 0.55; ctx.fillStyle = GREEN;
+      var sz = 5 + 6 * h(p, 4); ctx.fillRect(Math.round(bx2 / 4) * 4, by2, sz, sz * 0.8);
+    }
+    ctx.globalAlpha = 1;
+    var showBig = t >= 10.9 && t < 14.6;
+    if (QR && !showBig) drawQR(ctx, 846, 1556, 108, 1, 0.95);
+    return ui(t);
+  }
+  var TITLE = ['「', '真', '」', '的', '來', '了'];
+  var RES = [5.85, 6.5, 5.95, 6.05, 6.15, 6.25], UNRES = [8.45, 8.4, 8.48, 8.52, 8.56, 8.6];
+  var TSCR = '#%&*+=<>/01?$@^~';
+  function ui(t) {
+    var show = t >= 5.7 && t < 8.7;
+    var chars = TITLE.map(function (ch, k) {
+      var on = t >= RES[k] && t < UNRES[k];
+      if (on) return { ch: ch, on: true };
+      var dt = t < RES[k] ? RES[k] - t : t - UNRES[k], rate = 10 + 20 * cl(dt / 0.8);
+      return { ch: TSCR[Math.floor(h(k + 30, Math.floor(t * rate)) * TSCR.length)], on: false };
+    });
+    return { show: show, chars: chars, name: t >= 6.75 && t < 8.6, sub: t >= 6.95 && t < 8.55 };
+  }
+  return { W: W, H: H, LOOP: LOOP, draw: draw, reset: reset, setCode: setCode, setQR: setQR, pushAlert: pushAlert, dropAlert: dropAlert, drawAlert: drawAlert, wrapCols: wrapCols };
+}

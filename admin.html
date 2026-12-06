@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<meta name="robots" content="noindex">
+<title>管理訊息 — 「真」的來了</title>
+<link rel="stylesheet" href="css/form.css">
+</head>
+<body>
+<main class="wrap wrap--wide">
+  <div class="bar glow"><span>NTUA × VCD</span><span class="mono">ADMIN</span><span>「真」的來了</span></div>
+  <h1 class="glow small">訊息管理</h1>
+  <div class="row">
+    <button id="in" type="button">用 Google 登入</button>
+    <button id="out" type="button" hidden>登出</button>
+    <span class="mono muted" id="who" role="status" aria-live="polite"></span>
+  </div>
+  <p class="muted">按「隱藏」後，訊息會立刻從大螢幕上消失；再按「恢復」可以重新顯示。</p>
+  <div class="table-box"><table>
+    <thead><tr><th scope="col">編號</th><th scope="col">時間</th><th scope="col">暱稱</th><th scope="col">內容</th><th scope="col">操作</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="5" class="muted">請先登入。</td></tr></tbody>
+  </table></div>
+</main>
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>
