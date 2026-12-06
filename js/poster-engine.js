@@ -445,12 +445,14 @@ function makeGlowPoster(CODE) {
     ctx.stroke();
     ctx.setLineDash([]);
   }
+  // 四個角落的字母：左上 N、右上 T、左下 U、右下 A（k = 1～4），偶爾閃一下
   function star(ctx, x, y, t, k) {
     if (h(k, Math.floor(t * 6)) < 0.08) return;
     ctx.fillStyle = BRIGHT;
-    ctx.font = "700 72px " + MONO;
+    ctx.font = "700 60px " + MONO;
     ctx.textAlign = "center";
-    ctx.fillText("*", x, y + 14);
+    ctx.textBaseline = "middle";
+    ctx.fillText("NTUA"[k - 1], x, y + 2);
     ctx.textAlign = "left";
   }
   function reset() {}
