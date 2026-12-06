@@ -116,7 +116,7 @@ var BASE_CODE = [
 
 function makeGlowPoster(CODE) {
   CODE = CODE.slice();
-  var W = 1080, H = 1920, LOOP = 15, URL = 'yuhsuanlin0099.github.io/true/send';
+  var W = 1080, H = 1920, LOOP = 15, URL = ['yuhsuanlin0099.github.io/', 'trueAsciiInteraction/send.html'];
   var X0 = 96, Y0 = 236, CW = 12, RH = 29, ROWS = 49;
   var GREEN = '#7DFF9A', BRIGHT = '#E2FFE7', MID = '#3FA85E', DARK = '#1E4D2B', BG = '#050805';
   var MONO = '"JetBrains Mono", "DejaVu Sans Mono", monospace', CJK = '"Noto Sans TC", "Noto Sans CJK TC", sans-serif';
@@ -313,43 +313,46 @@ function makeGlowPoster(CODE) {
         }
       }
     }
-    // ---- open-on-your-phone prompt ----
+    // ---- open-on-your-phone prompt：只用 QR code；QR 載不出來時才改顯示網址 ----
     if (t >= 8.75 && t < 14.6) {
       var pu = t - 8.75, po = 1 - cl((t - 14.25) / 0.35);
       var l1 = '> 有話想對聶永真說？', n1 = Math.floor(cl(pu / 0.6) * l1.length);
       ctx.globalAlpha = po; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-      var xx = 90;
-      for (var q1 = 0; q1 < n1; q1++) { var w1 = wide(l1[q1]) ? 2 : 1; ctx.fillStyle = BRIGHT; ctx.font = w1 === 2 ? '700 46px ' + CJK : '700 44px ' + MONO; ctx.fillText(l1[q1], xx, 770); xx += 26.4 * w1; }
-      var n2 = Math.floor(cl((pu - 0.7) / 1.0) * URL.length), ux = 90;
-      ctx.fillStyle = GREEN; ctx.font = '700 40px ' + MONO;
-      for (var q2 = 0; q2 < n2; q2++) { ctx.fillText(URL[q2], ux, 900); ux += 24; }
-      if (pu > 0.7 && Math.floor(t * 2.6) % 2 === 0) { ctx.fillRect(ux + 2, 876, 22, 48); }
-      if (pu > 1.9) {
-        var l3 = '用手機打開這個網址，訊息會即時出現在這裡', x3 = 90;
-        ctx.globalAlpha = po * cl((pu - 1.9) / 0.4); ctx.fillStyle = '#9DFFB4';
-        for (var q3 = 0; q3 < l3.length; q3++) { var w3 = wide(l3[q3]) ? 2 : 1; ctx.font = w3 === 2 ? '500 28px ' + CJK : '500 27px ' + MONO; ctx.fillText(l3[q3], x3, 990); x3 += 16.2 * w3; }
-      }
+      var l1w = 0; for (var q0 = 0; q0 < l1.length; q0++) l1w += (wide(l1[q0]) ? 2 : 1) * 26.4;
+      var xx = 540 - l1w / 2;
+      for (var q1 = 0; q1 < n1; q1++) { var w1 = wide(l1[q1]) ? 2 : 1; ctx.fillStyle = BRIGHT; ctx.font = w1 === 2 ? '700 46px ' + CJK : '700 44px ' + MONO; ctx.fillText(l1[q1], xx, 740); xx += 26.4 * w1; }
+      if (pu < 0.7 && Math.floor(t * 2.6) % 2 === 0) { ctx.fillRect(xx + 2, 716, 24, 48); }
       ctx.globalAlpha = 1;
-      var pl = cl((pu - 1.7) / 0.45);
-      if (pl > 0) {
-        var gg = 1 + (1 - outExpo(pl)) * 0.3, bw3 = 900 * gg, bh3 = 110 * gg;
-        bracket(ctx, 540 - bw3 / 2, 900 - bh3 / 2, bw3, bh3, outExpo(pl) * po);
-        if (pl >= 1) {
-          var lb3 = 'OPEN ON YOUR PHONE';
-          ctx.globalAlpha = po; ctx.fillStyle = GREEN; ctx.fillRect(990 - lb3.length * 11 - 20, 900 - bh3 / 2 - 34, lb3.length * 11 + 20, 26);
-          ctx.fillStyle = BG; ctx.font = '700 16px ' + MONO; ctx.fillText(lb3, 990 - lb3.length * 11 - 10, 900 - bh3 / 2 - 20); ctx.globalAlpha = 1;
+      var qs = 240, qx = 540 - qs / 2, qy = 830;
+      if (QR) {
+        var qr = cl((pu - 0.7) / 0.9);
+        if (qr > 0) drawQR(ctx, qx, qy, qs, qr, po);
+        var pl = cl((pu - 1.6) / 0.45);
+        if (pl > 0) {
+          var gg = 1 + (1 - outExpo(pl)) * 0.3, bs = (qs + 36) * gg;
+          bracket(ctx, 540 - bs / 2, qy + qs / 2 - bs / 2, bs, bs, outExpo(pl) * po);
+          if (pl >= 1) {
+            var lb4 = 'SCAN TO SEND';
+            ctx.globalAlpha = po; ctx.fillStyle = GREEN; ctx.fillRect(qx - 18, qy - 18 - 34, lb4.length * 11 + 20, 26);
+            ctx.fillStyle = BG; ctx.font = '700 16px ' + MONO; ctx.fillText(lb4, qx - 8, qy - 18 - 20); ctx.globalAlpha = 1;
+          }
         }
+      } else {
+        var total = URL[0].length + URL[1].length, n2 = Math.floor(cl((pu - 0.7) / 1.2) * total), ux = 90, uy = 880;
+        ctx.globalAlpha = po; ctx.fillStyle = GREEN; ctx.font = '700 40px ' + MONO;
+        for (var q2 = 0; q2 < n2; q2++) {
+          if (q2 === URL[0].length) { ux = 90; uy = 940; }
+          ctx.fillText(q2 < URL[0].length ? URL[0][q2] : URL[1][q2 - URL[0].length], ux, uy); ux += 24;
+        }
+        ctx.globalAlpha = 1;
       }
-      var qr = cl((pu - 2.2) / 0.9);
-      if (qr > 0 && QR) {
-        var qs = 170, qx = 540 - qs / 2, qy = 1050;
-        drawQR(ctx, qx, qy, qs, qr, po);
-        if (qr >= 1) {
-          bracket(ctx, qx - 12, qy - 12, qs + 24, qs + 24, po);
-          var lb4 = 'SCAN TO SEND';
-          ctx.globalAlpha = po; ctx.fillStyle = GREEN; ctx.fillRect(qx - 12, qy + qs + 20, lb4.length * 11 + 20, 26);
-          ctx.fillStyle = BG; ctx.font = '700 16px ' + MONO; ctx.fillText(lb4, qx - 2, qy + qs + 34); ctx.globalAlpha = 1;
-        }
+      if (pu > 1.9) {
+        var l3 = QR ? '用手機掃描，訊息會即時出現在這裡' : '用手機打開這個網址，訊息會即時出現在這裡', w3sum = 0;
+        for (var q4 = 0; q4 < l3.length; q4++) w3sum += (wide(l3[q4]) ? 2 : 1) * 16.2;
+        var x3 = QR ? 540 - w3sum / 2 : 90;
+        ctx.globalAlpha = po * cl((pu - 1.9) / 0.4); ctx.fillStyle = '#9DFFB4';
+        for (var q3 = 0; q3 < l3.length; q3++) { var w3 = wide(l3[q3]) ? 2 : 1; ctx.font = w3 === 2 ? '500 28px ' + CJK : '500 27px ' + MONO; ctx.fillText(l3[q3], x3, QR ? 1140 : 1018); x3 += 16.2 * w3; }
+        ctx.globalAlpha = 1;
       }
     }
     // drifting pixel fragments
@@ -361,7 +364,7 @@ function makeGlowPoster(CODE) {
       var sz = 5 + 6 * h(p, 4); ctx.fillRect(Math.round(bx2 / 4) * 4, by2, sz, sz * 0.8);
     }
     ctx.globalAlpha = 1;
-    var showBig = t >= 10.9 && t < 14.6;
+    var showBig = t >= 9.4 && t < 14.6;
     if (QR && !showBig) drawQR(ctx, 846, 1556, 108, 1, 0.95);
     return ui(t);
   }

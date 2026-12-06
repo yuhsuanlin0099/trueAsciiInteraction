@@ -51,11 +51,14 @@ function refresh() { const b = buildCode(); eng.setCode(b.code, b.hi); }
 
 // QR code（qrcode-generator 由 CDN 載入；失敗時只顯示網址）
 try {
-  const q = qrcode(0, 'M'); q.addData('https://yuhsuanlin0099.github.io/true/send'); q.make();
+  const q = qrcode(0, 'M'); q.addData('https://yuhsuanlin0099.github.io/trueAsciiInteraction/send.html'); q.make();
   const n = q.getModuleCount(), m = [];
   for (let r = 0; r < n; r++) { const row = []; for (let c = 0; c < n; c++) row.push(q.isDark(r, c)); m.push(row); }
   eng.setQR(m);
-} catch (e) { console.warn('QR library unavailable', e); }
+} catch (e) {
+  console.warn('QR library unavailable; showing URL instead', e);
+  document.getElementById('url').classList.remove('is-hidden');
+}
 
 let start = performance.now(), lastT = 0;
 refresh();

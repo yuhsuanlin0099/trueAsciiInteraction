@@ -21,7 +21,7 @@ onAuthStateChanged(auth, (u) => {
     const list = [];
     snap.forEach(d => { const v = d.data({ serverTimestamps: 'estimate' }); list.push({ id: d.id, ...v, ts: v.createdAt ? v.createdAt.toMillis() : Date.now() }); });
     list.sort((a, b) => b.ts - a.ts);
-    rows.innerHTML = list.map(m => `<tr class="${m.hidden ? 'off' : ''}"><td class="mono">#${msgCode(m.id)}</td><td class="mono">${new Date(m.ts).toLocaleTimeString('zh-TW', { hour12: false })}</td><td>${esc(m.nick) || 'GUEST'}</td><td>${esc(m.text)}</td><td><button type="button" data-id="${m.id}" data-h="${m.hidden ? 1 : 0}">${m.hidden ? '恢復' : '隱藏'}</button></td></tr>`).join('') || note('還沒有訊息。');
+    rows.innerHTML = list.map(m => `<tr class="${m.hidden ? 'off' : ''}"><td class="c-no mono">#${msgCode(m.id)}</td><td class="c-time mono">${new Date(m.ts).toLocaleTimeString('zh-TW', { hour12: false })}</td><td class="c-nick">${esc(m.nick) || 'GUEST'}</td><td class="c-text">${esc(m.text)}</td><td class="c-act"><button type="button" data-id="${m.id}" data-h="${m.hidden ? 1 : 0}">${m.hidden ? '恢復' : '隱藏'}</button></td></tr>`).join('') || note('還沒有訊息。');
   }, (err) => { rows.innerHTML = note('讀取失敗：' + esc(err.code) + '（請確認安全規則已發布）'); });
 });
 rows.addEventListener('click', async (e) => {

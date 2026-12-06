@@ -49,3 +49,41 @@ tr.off td { color: #5f7f68; text-decoration: line-through; }
 td button { min-height: 44px; font-size: 14px; padding: 0 14px; }
 tr.off td button { text-decoration: none; background: var(--d); color: var(--b); }
 .is-hidden { display: none !important; }
+
+/* ---------- RWD ---------- */
+/* 手機：較窄的留白、標籤可換行、按鈕好按 */
+.bar { flex-wrap: wrap; row-gap: 6px; }
+button { min-height: 48px; }
+.row button[type="submit"] { flex: 1 1 160px; }
+@media (max-width: 599px) {
+  .wrap { padding: 20px 20px 40px; }
+  h1 { font-size: 38px; }
+  .done__no { font-size: 38px; }
+  input, textarea { font-size: 16px; }            /* 避免 iOS 自動放大 */
+}
+/* 平板、電腦：內容置中，字級放大 */
+@media (min-width: 600px) {
+  .wrap { padding-top: 56px; }
+  .bar { font-size: 15px; }
+  h1 { font-size: 52px; }
+  .lead { font-size: 16px; }
+}
+
+/* 管理頁：手機改成卡片 */
+@media (max-width: 719px) {
+  table, tbody { display: block; }
+  thead { display: none; }
+  tr {
+    display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 6px;
+    padding: 14px 14px 16px; margin-top: 12px; border: 1px solid var(--d); background: #08130b;
+  }
+  td { display: block; padding: 0; border: 0; }
+  td[colspan] { grid-column: 1 / -1; }
+  .c-no { font-weight: 700; color: var(--g); }
+  .c-time { color: var(--soft); font-size: 13px; align-self: center; }
+  .c-nick { grid-column: 1 / -1; font-weight: 700; }
+  .c-text { grid-column: 1 / -1; font-size: 17px; line-height: 1.5; }
+  .c-act { grid-column: 1 / -1; margin-top: 6px; }
+  .c-act button { width: 100%; }
+  tr.off { opacity: 0.6; }
+}

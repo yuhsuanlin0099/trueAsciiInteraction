@@ -2,9 +2,9 @@
 
 | 檔案 | 用途 | 網址 |
 |---|---|---|
-| `index.html` | 門口大螢幕的展示頁（動態海報＋即時訊息） | https://yuhsuanlin0099.github.io/true/ |
-| `send.html` | 手機留言頁（掃 QR code 進入） | https://yuhsuanlin0099.github.io/true/send.html |
-| `admin.html` | 管理頁（Google 登入後可隱藏訊息） | https://yuhsuanlin0099.github.io/true/admin.html |
+| `index.html` | 門口大螢幕的展示頁（動態海報＋即時訊息） | https://yuhsuanlin0099.github.io/trueAsciiInteraction/ |
+| `send.html` | 手機留言頁（掃 QR code 進入） | https://yuhsuanlin0099.github.io/trueAsciiInteraction/send.html |
+| `admin.html` | 管理頁（Google 登入後可隱藏訊息） | https://yuhsuanlin0099.github.io/trueAsciiInteraction/admin.html |
 | `css/display.css`、`css/form.css` | 樣式（展示頁／手機與管理頁） | — |
 | `js/` | `config.js` 設定、`poster-engine.js` 動畫、`display.js`、`send.js`、`admin.js` | — |
 | `firestore.rules` | Firestore 安全規則（貼到 Firebase 後台） | — |
@@ -23,9 +23,9 @@
 
 ## 三、推上 GitHub Pages
 
-1. 把這個資料夾的檔案 push 到 `true` repo（已從 trueAsciiInteraction 改名） 的 `main` 分支根目錄。
+1. 把這個資料夾的檔案 push 到 `trueAsciiInteraction` repo 的 `main` 分支根目錄。
 2. repo 的 Settings → Pages → Source 選 `Deploy from a branch`、`main`、`/ (root)`，按 Save。
-3. 約一分鐘後打開 https://yuhsuanlin0099.github.io/true/
+3. 約一分鐘後打開 https://yuhsuanlin0099.github.io/trueAsciiInteraction/
 
 ## 四、現場使用
 
