@@ -18,7 +18,7 @@ filterBtns.forEach((b) => b.addEventListener("click", () => {
 function renderRows() {
   const today = dayIndex();
   const list = all.filter((m) => filter === "pending" ? m.hidden : filter === "today" ? dayIndex(m.ts) === today : true);
-  rows.innerHTML = list.map((m) => `<tr class="${m.hidden ? "off" : ""}"><td class="c-no mono">#${msgCode(m.id)}</td><td class="c-time mono">${new Date(m.ts).toLocaleString("zh-TW", { hour12: false, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td><td class="c-nick">${esc(m.nick) || "GUEST"}</td><td class="c-text">${esc(m.text)}</td><td class="c-act"><button type="button" data-id="${m.id}" data-h="${m.hidden ? 1 : 0}">${m.hidden ? "顯示" : "隱藏"}</button></td></tr>`).join("") || note(filter === "all" ? "還沒有訊息。" : "沒有符合的訊息。");
+  rows.innerHTML = list.map((m) => `<tr class="${m.hidden ? "off" : ""}"><td class="c-no mono">#${esc(msgCode(m.id))}</td><td class="c-time mono">${new Date(m.ts).toLocaleString("zh-TW", { hour12: false, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td><td class="c-nick">${esc(m.nick) || "GUEST"}</td><td class="c-text">${esc(m.text)}</td><td class="c-act"><button type="button" data-id="${esc(m.id)}" data-h="${m.hidden ? 1 : 0}">${m.hidden ? "顯示" : "隱藏"}</button></td></tr>`).join("") || note(filter === "all" ? "還沒有訊息。" : "沒有符合的訊息。");
 }
 
 bin.onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => { who.textContent = "登入失敗：" + e.code; });

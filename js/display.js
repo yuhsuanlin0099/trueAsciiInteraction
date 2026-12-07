@@ -3,16 +3,29 @@ import { setLogMessages, setLogEnabled } from './log.js';
 
 // ---- 畫面縮放與全螢幕 ----
 const stage = document.getElementById('stage'), hero = document.getElementById('hero');
-function fit() { const s = Math.min(innerWidth / 1080, hero.clientHeight / 1920); stage.style.transform = `translate(-50%, -50%) scale(${s})`; }
+// LED 模式（網址加 ?led）：LED 會把筆電輸出的整張橫畫面硬塞進 1024×1536 的直式面板。
+// 這裡先在 1024×1536 的虛擬畫面排版，再把它反向拉伸到撐滿視窗，經過 LED 擠壓後剛好變回正確比例。
+const LED = new URLSearchParams(location.search).has('led');
+const LED_W = 1024, LED_H = 1536;
+if (LED) document.body.classList.add('is-led');
+function fit() {
+  if (LED) hero.style.transform = `scale(${innerWidth / LED_W}, ${innerHeight / LED_H})`;
+  const w = LED ? LED_W : hero.clientWidth, h = LED ? LED_H : hero.clientHeight;
+  const s = Math.min(w / 1080, h / 1920);
+  stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+}
 addEventListener('resize', fit); fit();
 const fs = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
 addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'f') fs(); });
-addEventListener('dblclick', () => { if (!mq.matches) fs(); }); // 手機點兩下不切全螢幕
+addEventListener('dblclick', () => { if (LED || !mq.matches) fs(); }); // 手機點兩下不切全螢幕
 
 const eng = makeGlowPoster(BASE_CODE);
 // 手機（寬度 < 600px）：留言板文字放大 2 倍、收起作品清單
 const mq = matchMedia('(max-width: 599px)');
-const applyMobile = () => { eng.setMobile(mq.matches); document.body.classList.toggle('is-mobile', mq.matches); setLogEnabled(mq.matches); fit(); };
+const applyMobile = () => {
+  if (LED) { eng.setLayout('led'); setLogEnabled(false); fit(); return; } // LED 模式不受手機版判斷影響
+  eng.setMobile(mq.matches); document.body.classList.toggle('is-mobile', mq.matches); setLogEnabled(mq.matches); fit();
+};
 mq.addEventListener('change', applyMobile); applyMobile();
 const ctx = document.getElementById('cv').getContext('2d');
 const tcs = document.querySelectorAll('.tc');

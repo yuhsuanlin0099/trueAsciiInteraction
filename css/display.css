@@ -370,3 +370,33 @@ body {
   font-weight: 700;
   animation: hint-blink 1.2s steps(2, start) infinite;
 }
+
+/* ---- LED 模式（網址加 ?led）：1024×1536 虛擬畫面，反向拉伸撐滿視窗 ---- */
+.is-led .hero {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1024px;
+  height: 1536px;
+  transform-origin: 0 0;
+}
+.is-led .labels {
+  font-size: 32px;
+}
+.is-led .labels--top {
+  top: 44px;
+}
+.is-led .labels--bottom {
+  top: 1720px;
+}
+.is-led .venue {
+  top: 1782px;
+  font-size: 30px;
+  line-height: 1.35;
+}
+.is-led .url {
+  top: 1870px;
+}
+.is-led .net {
+  font-size: 26px;
+}

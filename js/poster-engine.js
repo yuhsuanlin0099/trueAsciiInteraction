@@ -774,8 +774,12 @@ function makeGlowPoster(CODE) {
     ["[0105] 黑水溝", "[0110] 照冥 LIGHT THE VOID"],
   ];
   var OFF = 7; // 作品清單佔的行數（大螢幕）
-  // ---- 版面參數：大螢幕／手機（寬度 < 600px 時文字放大 2 倍、收起作品清單）----
+  // ---- 版面參數：大螢幕／手機／LED ----
+  // 手機（寬度 < 600px）：文字放大 2 倍、收起作品清單
+  // LED（網址加 ?led）：文字放大 1.5 倍、收起作品清單
   var MOBILE = false,
+    LED = false,
+    SPLIT = false, // 收起作品清單、指令的中文註解換到下一行
     BS = 1,
     LCW = CW,
     LRH = RH,
@@ -783,15 +787,20 @@ function makeGlowPoster(CODE) {
     FIRST = 2,
     WRAP = 58,
     BROWS = 38;
-  function setMobile(on) {
-    MOBILE = !!on;
-    BS = MOBILE ? 2 : 1;
+  function setLayout(mode) {
+    MOBILE = mode === "mobile";
+    LED = mode === "led";
+    SPLIT = MOBILE || LED;
+    BS = MOBILE ? 2 : LED ? 1.5 : 1;
     LCW = CW * BS;
     LRH = RH * BS;
-    HEADTOP = MOBILE ? Y0 : Y0 + OFF * RH;
-    FIRST = MOBILE ? 3 : 2; // 手機版的註解放在第二行
-    WRAP = MOBILE ? 27 : 58;
+    HEADTOP = SPLIT ? Y0 : Y0 + OFF * RH;
+    FIRST = SPLIT ? 3 : 2;
+    WRAP = MOBILE ? 27 : LED ? 37 : 58;
     BROWS = Math.floor((1600 - HEADTOP) / LRH) - FIRST;
+  }
+  function setMobile(on) {
+    setLayout(on ? "mobile" : "desk");
   }
   setMobile(false);
   function smallText(ctx, s, x, y, color, size) {
@@ -820,14 +829,14 @@ function makeGlowPoster(CODE) {
   function cmdLine(ctx, cmd, note, y) {
     var x = boardText(ctx, cmd, y, false, GREEN);
     if (!note) return x;
-    if (MOBILE) {
+    if (SPLIT) {
       smallText(ctx, "# " + note, X0, y + LRH, MID, 18 * BS);
       return x;
     }
     return smallText(ctx, "  # " + note, x, y, MID, 18);
   }
   function drawProjects(ctx) {
-    if (MOBILE) return;
+    if (SPLIT) return;
     cmdLine(
       ctx,
       "> ls ./INTERACTIVE_PROJECTS/",
@@ -921,7 +930,7 @@ function makeGlowPoster(CODE) {
     var y0 = HEADTOP + LRH / 2;
     var ex = cmdLine(ctx, cmd, note, y0);
     if (count != null) {
-      var right = MOBILE
+      var right = SPLIT
           ? "共 " + count + " 則"
           : "即時 LIVE｜共 " + count + " 則",
         size = 18 * BS;
@@ -1045,7 +1054,7 @@ function makeGlowPoster(CODE) {
     );
     var L = replayLines(msgs, rp),
       n = Math.floor((clock - rp.start) * REPLAY_RATE) + 1;
-    var rowsAvail = BROWS - (MOBILE ? 1 : 0); // 手機版的「> clear」註解多佔一行
+    var rowsAvail = BROWS - (SPLIT ? 1 : 0); // 手機版／LED 的「> clear」註解多佔一行
     var shown = L.slice(0, Math.min(n, L.length)),
       top = Math.max(0, shown.length - rowsAvail),
       lastY = 0;
@@ -1061,7 +1070,7 @@ function makeGlowPoster(CODE) {
       ctx.fillStyle = GREEN;
       ctx.fillRect(
         X0,
-        lastY + LRH / 2 + 5 + (MOBILE ? LRH : 0),
+        lastY + LRH / 2 + 5 + (SPLIT ? LRH : 0),
         LCW,
         LRH - 10 * BS,
       );
@@ -1084,6 +1093,7 @@ function makeGlowPoster(CODE) {
     replayDuration: replayDuration,
     pageCount: pageCount,
     setMobile: setMobile,
+    setLayout: setLayout,
     drawSmallQR: drawSmallQR,
     reset: reset,
     setCode: setCode,

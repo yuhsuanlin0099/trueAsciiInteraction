@@ -59,7 +59,9 @@ service cloud.firestore {
       allow read: if resource.data.hidden == false || isAdmin();
       // 新增：要有匿名身分、同一批次更新了限流紀錄、留言沒關閉、格式字數受限、伺服器時間；
       // 緊急暫停或夜間時段，新留言一定要先隱藏（等審核）
+      // 文件 ID 只接受 Firebase 自動產生的 20 個英數字，避免有人把程式碼藏在 ID 裡
       allow create: if request.auth != null
+        && id.matches('^[A-Za-z0-9]{20}$')
         && existsAfter(limitPath())
         && getAfter(limitPath()).data.last == request.time
         && !closed()
