@@ -5,8 +5,13 @@ body {
   height: 100%;
   background: #050805;
   overflow: hidden;
-  cursor: none;
 }
+/* 滑鼠停止移動 3 秒後隱藏游標，移動時再出現 */
+.cursor-idle,
+.cursor-idle * {
+  cursor: none !important;
+}
+
 .mono {
   font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
 }
